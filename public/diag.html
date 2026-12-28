@@ -1,0 +1,18 @@
+<!doctype html><title>diag</title><pre id="o">running</pre><script>
+const o=document.getElementById('o'),t0=performance.now(),L=[];const log=(...a)=>{L.push(((performance.now()-t0)/1000).toFixed(1)+' '+a.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' '));o.textContent=L.join('\n')};
+const T=async(n,f)=>{const s=performance.now();try{const r=await f();log('OK  ',n,Math.round(performance.now()-s)+'ms',r)}catch(e){log('FAIL',n,String(e.message||e).slice(0,120))}};
+const j=(u,o={})=>fetch(u,{...o,signal:AbortSignal.timeout(8000)}).then(async r=>{const t=await r.text();if(!r.ok)throw Error(r.status+' '+t.slice(0,80));return JSON.parse(t)});
+const pick=c=>({cap:c.usd_market_cap,sol:c.market_cap,done:c.complete,pool:c.pump_swap_pool||c.pool_address,curve:c.bonding_curve,vs:c.virtual_sol_reserves,vt:c.virtual_token_reserves,sup:c.total_supply,ath:c.ath_market_cap,last:c.last_trade_timestamp&&Math.round((Date.now()-c.last_trade_timestamp)/1000)+'s ago',creator:c.creator});
+const RP=['https://solana-rpc.publicnode.com','https://api.mainnet-beta.solana.com','https://solana.drpc.org','https://rpc.ankr.com/solana'];
+const rpc=(u,m,p)=>j(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:m,params:p})}).then(r=>{if(r.error)throw Error(r.error.message);return r.result});
+(async()=>{
+ const A='https://frontend-api-v3.pump.fun/';
+ for(const m of ['GDBbYR7bbcHHjNcRTWFcQuSJ3M2ArypHFbd2FmFzpump','9rEKmjN6RPsTFA8ApysYoWwUtPk4Mn7itcCnLNXGpump','5n9EhMVBrVbQmKG1ttzy2Q6BJ3BBKeCJpqj7vVwgBu9D'])await T('pump.fun coins '+m.slice(0,4),()=>j(A+'coins/'+m).then(pick));
+ let hot;await T('pump.fun list',()=>j(A+'coins?offset=0&limit=5&sort=last_trade_timestamp&order=DESC&includeNsfw=true').then(l=>{l=l.coins||l;hot=l[0];return l.map(c=>[c.mint,c.bonding_curve,Math.round(c.usd_market_cap),c.complete])}));
+ await T('pump.fun sol price',()=>j(A+'sol-price'));
+ for(const u of RP)await T('rpc '+u,()=>rpc(u,'getSlot',[]));
+ const curve=hot?.bonding_curve;
+ for(const u of ['wss://solana-rpc.publicnode.com','wss://api.mainnet-beta.solana.com','wss://solana.drpc.org']){try{const w=new WebSocket(u);let n=0;w.onopen=()=>{log('open',u);w.send(JSON.stringify({jsonrpc:'2.0',id:1,method:'logsSubscribe',params:[{mentions:['6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P']},{commitment:'processed'}]}));if(curve)w.send(JSON.stringify({jsonrpc:'2.0',id:2,method:'accountSubscribe',params:[curve,{encoding:'base64',commitment:'processed'}]}))};w.onmessage=e=>{n++;if(n<4)log('msg',u,e.data.slice(0,170))};w.onerror=()=>log('WSERR',u);w.onclose=e=>log('close',u,e.code+'',e.reason||'');setTimeout(()=>{log('total msgs',u,n);w.close()},12000)}catch(e){log('WSFAIL',u,e.message)}}
+ try{const w=new WebSocket('wss://pumpportal.fun/api/data');let n=0;w.onopen=()=>{log('open pumpportal');w.send(JSON.stringify({method:'subscribeTokenTrade',keys:[hot?.mint||'GDBbYR7bbcHHjNcRTWFcQuSJ3M2ArypHFbd2FmFzpump']}))};w.onmessage=e=>{if(++n<4)log('pp',e.data.slice(0,300))};w.onerror=()=>log('WSERR pp');setTimeout(()=>{log('total pp',n+'');log('DONE')},12500)}catch(e){log('pp fail',e.message)}
+})();
+</script>
