@@ -1,0 +1,20 @@
+/* Shared by the three endpoints. The coin address comes from config.js, so it is set in one place. */
+const { PublicKey } = require('@solana/web3.js');
+const CONFIG = require('../public/config.js');
+const CA = process.env.WAKE_CA || CONFIG.ca, FEES = process.env.FEE_WALLET || CONFIG.feeWallet;
+const RPC = process.env.SOLANA_RPC || (process.env.HELIUS_API_KEY ? 'https://mainnet.helius-rpc.com/?api-key=' + process.env.HELIUS_API_KEY : 'https://api.mainnet-beta.solana.com');
+const PUMP = new PublicKey('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P'), AMM = new PublicKey('pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA');
+const SOL = 'So11111111111111111111111111111111111111112';
+const pda = ([label, key], prog) => PublicKey.findProgramAddressSync([Buffer.from(label), new PublicKey(key).toBuffer()], prog)[0].toBase58();
+const get = async (u, o = {}) => { const r = await fetch(u, { ...o, signal: AbortSignal.timeout(8000), headers: { accept: 'application/json', ...o.headers } }); if (!r.ok) throw new Error(new URL(u).hostname + ' ' + r.status); return r.json(); };
+const rpc = async (method, params) => { const j = await get(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }); if (j.error) throw new Error(method + ': ' + j.error.message); return j.result; };
+const pairs = async mint => (await get('https://api.dexscreener.com/latest/dex/tokens/' + mint)).pairs || [];
+/* pump.fun price straight from the chain, for the minutes before DexScreener lists the coin */
+async function curve(mint) {
+  const a = (await rpc('getAccountInfo', [pda(['bonding-curve', mint], PUMP), { encoding: 'base64' }])).value; if (!a) return null;
+  const b = Buffer.from(a.data[0], 'base64'), tok = Number(b.readBigUInt64LE(8)), sol = Number(b.readBigUInt64LE(16)), supply = Number(b.readBigUInt64LE(40)), done = b[48] === 1;
+  return { done, len: b.length, capSol: tok && sol ? sol / tok * supply / 1e9 : 0 };
+}
+/* every reply is cached at Vercel's edge, so a thousand visitors cost one upstream call */
+const send = (res, secs, body, code = 200) => { res.setHeader('cache-control', code === 200 ? `public, max-age=0, s-maxage=${secs}, stale-while-revalidate=${secs * 4}` : 'no-store'); res.status(code).json(body); };
+module.exports = { CA, FEES, PUMP, AMM, SOL, pda, get, rpc, curve, pairs, send };
