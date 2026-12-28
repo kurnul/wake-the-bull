@@ -8,7 +8,7 @@ const Z = .9, MOUTH = { bear: [100, 104], swan: [120, 68], wolf: [97, 113], shar
 /* where thrown food lands */
 const mouthAt = Object.fromEntries(Object.entries(MOUTH).map(([k, [x, y]]) => [k, [(x - 100) * Z, (y - 190) * Z]]));
 /* three shades each, for the bits that fly around */
-const P = Object.fromEntries(Object.entries({ bear: ['#b97b45', '#d79a5f', '#ffe6c4'], swan: ['#22304a', '#4a5168', '#69728d'], wolf: ['#5c6d88', '#93a3ba', '#eef3f8'], shark: ['#5a86a3', '#7fa9c4', '#f4fbff'], whale: ['#4b9fe0', '#74bdf5', '#eaf6ff'], bull: ['#96523f', '#a8604a', '#ffdccb'] }).map(([k, v]) => [k, { 1: v, 2: v, 3: v }]));
+const P = Object.fromEntries(Object.entries({ bear: ['#b97b45', '#d79a5f', '#ffe6c4'], swan: ['#22304a', '#4a5168', '#69728d'], wolf: ['#5c6d88', '#93a3ba', '#eef3f8'], shark: ['#5a86a3', '#7fa9c4', '#f4fbff'], whale: ['#4b9fe0', '#74bdf5', '#eaf6ff'], bull: ['#c8431f', '#e4572e', '#ffdccb'] }).map(([k, v]) => [k, { 1: v, 2: v, 3: v }]));
 
 const Ops = (() => {
   const cache = new Map(), num = s => +s || 0;
