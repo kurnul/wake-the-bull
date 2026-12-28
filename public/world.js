@@ -122,7 +122,7 @@ function World(cv, hooks) {
   let cam = { x: 0, y: 0 }, parts = [], pops = [], tracks = [], candles = [], food = [], ghosts = [], bits = [], idle = 9, comboT = 0, wallHit = 0, wallGone = 0, ptr = null, decor = [], think = 3, dash = null, falls = [], rises = [], hurt = 0, grow = 0, herd = [], picked = null, hoverH = null;
   const alt = x => LAND[st.k](x), base = () => Math.round(H * w.horizon / 3) * 3, view = { x: 0, y: 0 }, sx = x => Math.round(x - view.x), sy = a => Math.round(base() - (a - view.y)), label = (...a) => labels.push(a);
   const capX = v => { const top = st.top || st.hi; return 250 + Math.max(0, Math.min(1, (v - st.lo) / (top - st.lo))) * (WALL - 330); };
-  const asleep = () => vi !== w.live, open = () => wallGone > 0 || vi < w.live || (vi === 5 && w.cap >= BURN_AT);
+  const asleep = () => vi !== w.live, open = () => wallGone > 0 || vi < w.live || (vi === 5 && w.gate);
   w.str = 55; w.herd = () => herd;
   /* the climber's size follows its strength */
   const size = () => (.8 + w.str / 100 * .42 + grow * .1) * (st.k === 'whale' && W * S >= 1250 ? 1.14 : 1);
@@ -152,14 +152,14 @@ function World(cv, hooks) {
   w.pop = (s, col) => pop(s, p.x, p.alt + 128, col || '#fff', 2);
   w.shake = v => { if (!calm) shake = Math.max(shake, v); };
   w.asleep = asleep;
-  /* run at the wall, hit it, take it down */
-  w.charge = done => { w.breaking = true; w.keys = {}; p.goal = null; p.act = null; p.dir = 1; dash = { x: p.x, t: 0, done }; hooks.sound('roar', st.k); };
+  /* back off, paw the ground, run at the wall, take it down */
+  w.charge = done => { w.breaking = true; w.keys = {}; p.goal = null; p.act = null; p.dir = 1; const b = Math.min(p.x, WALL - 78 - 330); dash = { a: p.x, x: b, t: 0, wind: calm ? .1 : .6, run: Math.max(.75, Math.min(1.5, (WALL - 78 - b) / 560)), done }; hooks.sound('roar', st.k); };
   w.attack = () => { if (asleep()) return; if (p.atk > .3) return; p.atk = 1; p.hitDone = false; idle = 0; hooks.sound('roar', st.k); if (st.k === 'whale') burst(p.x + p.dir * 20, p.alt + 78, 26, ['#e0fff5', '#7dffd6'], 110, 160); if (st.k === 'swan') p.vz = Math.max(p.vz, 60); };
   w.jump = () => { if (asleep()) return; idle = 0; if (p.z > 1 && st.k !== 'swan' && !SWIM[st.k]) return; if (p.z > 90) return; p.vz = 165; hooks.sound('jump'); burst(p.x, p.alt, 8, [st.rock[0], st.rock[3]], 40); };
   w.feed = name => { if (asleep()) return; idle = 0; const m = mouthAt[st.k], fx = p.x + p.dir * (90 + Math.random() * 40); if (p.go < .1 && !p.goal) p.dir = Math.random() < .5 && p.x > 200 ? p.dir : p.dir; food.push({ n: name, x0: p.x - p.dir * 150, a0: p.alt - 60, q: 0, spin: Math.random() }); hooks.sound('throw'); };
   w.pet = () => { p.happy = 1; p.blink = .5; burst(p.x + p.dir * 40, p.alt + 80, 14, [st.css.acc, '#ffffff'], 50, -30, 3); hooks.sound('pet'); hooks.pet(); };
   w.say = d => { p.talk = d; };
-  w.breakWall = done => { wallGone = 1; pops = []; w.shake(9); burst(WALL + 30, alt(WALL + 30) + 60, 200, ['#ff3b3b', '#c41d2c', '#ffd0c4', '#19b356', '#ffffff'], 190, 150, 5); hooks.sound('wall'); setTimeout(done, calm ? 200 : 900); };
+  w.breakWall = done => { wallGone = 1; pops = []; p.vx = 420; p.goal = LEN - 30; w.shake(9); burst(WALL + 30, alt(WALL + 30) + 60, 200, ['#ff3b3b', '#c41d2c', '#ffd0c4', '#19b356', '#ffffff'], 190, 150, 5); hooks.sound('wall'); setTimeout(done, calm ? 200 : 900); };
   w.run = x => { p.goal = Math.max(60, Math.min(open() ? LEN : WALL - 78, x)); idle = 0; };
   w.home = () => { w.run(capX(w.cap)); };
 
@@ -223,7 +223,8 @@ function World(cv, hooks) {
       if (asleep()) { zT -= dt; if (zT < 0) { zT = .9; zz(p.x + p.dir * 60, p.alt + 62); } }
       if (vi < 5 && !asleep()) { zN -= dt; if (zN < 0) { zN = 1.1; if (!wallGone) zz(NX - 50, alt(NX) + 62); } }
       if (idle > 5 && p.goal == null && !w.busy && !dash) { think -= dt; if (think < 0) { think = 2.5 + Math.random() * 4; if (vi === w.live) { const home = capX(w.cap), near = candles.find(q => q.down <= 0 && Math.abs(q.x - home) < 190); if (near && Math.random() < .5) { const s = near.x > p.x ? -1 : 1; p.goal = near.x + s * 72; p.act = () => { p.dir = -s; w.attack(); }; } else if (Math.random() < .25) w.jump(); else p.goal = home - 60 + Math.random() * 130; idle = 5.1; } } }
-      if (dash) { dash.t += dt / .85; const q = Math.min(1, dash.t); p.x = dash.x + (WALL - 78 - dash.x) * q * q; p.go = 1.25; p.ph += dt * 26; p.dir = 1; ghosts.push({ x: p.x, a: p.alt + p.z, l: .5, d: 1, r: p.tilt }); if (Math.random() < .8) burst(p.x - 40, p.alt + 6, 3, [st.rock[0], st.css.acc], 70); if (q >= 1) { const f = dash.done; dash = null; p.vx = 0; w.attack(); setTimeout(() => w.breakWall(f), 340); } }
+      if (dash && dash.t < dash.wind) { dash.t += dt; const u = Math.min(1, dash.t / dash.wind); p.dir = 1; p.x = dash.a + (dash.x - dash.a) * smooth(u); p.go = dash.a - dash.x > 20 ? .8 : .3; p.ph -= dt * 9; p.mouth = 1; if (Math.random() < .6) burst(p.x - 34, p.alt + 4, 3, [st.rock[0], st.rock[3]], 60); w.shake(1 + u * 2); }
+      else if (dash) { dash.t += dt; const q = Math.min(1, (dash.t - dash.wind) / dash.run); p.x = dash.x + (WALL - 78 - dash.x) * q ** 1.8; p.go = 1.25; p.ph += dt * 26; p.dir = 1; ghosts.push({ x: p.x, a: p.alt + p.z, l: .5, d: 1, r: p.tilt }); if (Math.random() < .8) burst(p.x - 40, p.alt + 6, 3, [st.rock[0], st.css.acc], 70); if (q >= 1) { const f = dash.done; dash = null; p.vx = 0; w.attack(); setTimeout(() => w.breakWall(f), 340); } }
       if (!asleep()) { herdStep(dt); w.str += (50 - w.str) * dt * .006; } hurt = Math.max(0, hurt - dt * .85); grow = Math.max(0, grow - dt * .5);
       for (const q of falls) { q.va -= 300 * dt; q.a += q.va * dt; const g = alt(q.x); if (q.a <= g && !q.d) { q.d = 1; burst(q.x, g + 6, 16, ['#ff3b3b', '#c41d2c', '#ff9387'], 100, 240, 3); w.shake(2.5); if (Math.random() < .4) hooks.sound('smash', 0); } } falls = falls.filter(q => !q.d); for (const q of rises) q.t += dt; rises = rises.filter(q => q.t < 2.2);
       if (w.str > 72 && Math.random() < dt * (w.str - 60)) parts.push({ x: p.x + (Math.random() - .5) * 120, a: p.alt + Math.random() * 60, vx: 0, va: 40 + Math.random() * 60, g: -30, l: .9, c: Math.random() < .5 ? st.css.acc : '#ffffff', s: 2 }); if (w.str < 30 && Math.random() < dt * (34 - w.str) * .5) parts.push({ x: p.x + (Math.random() - .5) * 70, a: p.alt + 30 + Math.random() * 40, vx: (Math.random() - .5) * 20, va: 0, g: 160, l: 1.4, c: Math.random() < .5 ? '#ff3b3b' : P[st.k][1][1], s: 2 });

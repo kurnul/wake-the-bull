@@ -2,11 +2,12 @@
 const CONFIG = {
   name: 'Wake the Bull',
   ticker: 'WAKE',
-  ca: '',                 // pump.fun contract address. Filling this in turns off the preview and starts live data
+  released: false,        // THE LAUNCH SWITCH. true turns off the demo and starts live data
+  ca: 'WakeBRKwjWTKPy3iefRzfe3o5udbdTic6ggPCcqDAff', // pump.fun contract address, shown on the page either way
   x: '',                  // X profile link, e.g. https://x.com/yourcoin
   feeWallet: '',          // public address that collects the creator fees
   marketApi: '/api/market',
-  feesApi: '/api/fees',   // returns {"sol": number}. Used only when ca is set
+  feesApi: '/api/fees',   // returns {"sol": number}. Used only once released
   holdersApi: '/api/holders', // returns {"count": number, "holders": [{"w": address, "n": tokens}]}
   feesSol: null,          // or type the fee total by hand
   burnTx: ''              // Solscan link to the burn, once it has happened

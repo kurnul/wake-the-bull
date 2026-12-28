@@ -1,7 +1,7 @@
 /* Shared by the three endpoints. The coin address comes from config.js, so it is set in one place. */
 const { PublicKey } = require('@solana/web3.js');
 const CONFIG = require('../public/config.js');
-const CA = process.env.WAKE_CA || CONFIG.ca, FEES = process.env.FEE_WALLET || CONFIG.feeWallet;
+const CA = process.env.WAKE_CA || (CONFIG.released ? CONFIG.ca : ''), FEES = process.env.FEE_WALLET || CONFIG.feeWallet;
 const RPC = process.env.SOLANA_RPC || (process.env.HELIUS_API_KEY ? 'https://mainnet.helius-rpc.com/?api-key=' + process.env.HELIUS_API_KEY : 'https://api.mainnet-beta.solana.com');
 const PUMP = new PublicKey('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P'), AMM = new PublicKey('pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA');
 const SOL = 'So11111111111111111111111111111111111111112';
