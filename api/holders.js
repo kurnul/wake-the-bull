@@ -9,6 +9,6 @@ module.exports = async (req, res) => {
     catch { /* no Helius key: the 20 largest accounts are still public */
       full = false; by.clear(); const top = (await rpc('getTokenLargestAccounts', [CA])).value, info = (await rpc('getMultipleAccounts', [top.map(a => a.address), { encoding: 'jsonParsed' }])).value; top.forEach((a, i) => add(info[i]?.data?.parsed?.info?.owner || a.address, +a.uiAmountString)); }
     const l = [...by].map(([w, n]) => ({ w, n: Math.round(n) })).filter(h => h.n > 0).sort((a, b) => b.n - a.n);
-    send(res, 45, { count: full ? l.length : null, holders: l.slice(0, 100) });
+    send(res, l.length ? 45 : 5, { count: full ? l.length : null, holders: l.slice(0, 100) });
   } catch (e) { console.error('holders', e.message); send(res, 0, { error: 'Holders unavailable' }, 503); }
 };

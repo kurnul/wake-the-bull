@@ -20,7 +20,7 @@ module.exports = async (req, res) => {
   const p = CONFIG.pickPair(list, CA, pool), m = p?.priceChange || {};
   if (!cap && p) { cap = p.marketCap || p.fdv; from = 'dexscreener'; pool = p.pairAddress; units = cap / p.priceUsd; }
   if (pool) await safe(history(CA, pool, units)); if (errs.length) console.warn('market', errs.join(' | '));
-  if (!cap) return send(res, 0, { live: true, error: 'No price yet' }, 503);
+  if (!cap) return send(res, 2, { live: true, waiting: true }); /* switched on, but the coin is not on pump.fun yet */
   const hist = seen[CA] || { l: [], high: 0 };
   send(res, 20, { live: true, cap, sol, from, pool, read: from === 'pump.fun' ? { kind: w.kind, acc: w.acc, supply: w.supply } : null, change: { h1: m.h1 || 0, h24: m.h24 || 0 }, high: Math.max(cap, hist.high), hist: hist.l });
 };

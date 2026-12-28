@@ -151,10 +151,10 @@ function advance() {
 }
 function numbers() {
   const g = goalOf(S.cap), s = liveSt(), lo = s.lo, f = Math.max(0, Math.min(1, (S.cap - lo) / (g - lo))), done = S.high >= BURN_AT, nx = STAGES[stageAt(S.cap) + 1];
-  big($('#cap'), LIVE && !S.cap ? 'Loading' : money(S.cap), 'acc'); $('#simv').textContent = money(S.cap); if (document.activeElement !== $('#sim') || auto) $('#sim').value = S.cap;
+  big($('#cap'), LIVE && !S.cap ? S.wait ? 'Soon' : 'Loading' : money(S.cap), 'acc'); $('#simv').textContent = money(S.cap); if (document.activeElement !== $('#sim') || auto) $('#sim').value = S.cap;
   $('#capl').textContent = LIVE ? 'Market cap' : 'Preview market cap';
   $('#bar').innerHTML = barCells(f); $('#bar').setAttribute('aria-label', Math.round(f * 100) + ' percent of the way to ' + money(g));
-  $('#goal').innerHTML = '<span></span>'; $('#goal').firstChild.textContent = done ? 'The burn gate is open.' : nx ? `Break ${money(g)} to wake the ${nx.one}.` : 'Break $150,000 for the full buyback and burn.';
+  $('#goal').innerHTML = '<span></span>'; $('#goal').firstChild.textContent = S.wait && !S.cap ? 'Waiting for WAKE on pump.fun. This page picks it up by itself.' : done ? 'The burn gate is open.' : nx ? `Break ${money(g)} to wake the ${nx.one}.` : 'Break $150,000 for the full buyback and burn.';
   $('#next').textContent = done ? 'All six made it. The vault opens.' : `${money(g - S.cap)} to the next wall. ${world.live} of 6 animals have made it through.`;
   big($('#fees'), S.fees == null ? 'Not posted yet' : S.fees.toFixed(2), 'acc'); $('#feel').textContent = S.fees == null ? '' : 'SOL in fees generated so far' + (LIVE ? S.sol ? `, about ${money(S.fees * S.sol)}` : '' : ' (preview)');
   $('#lock').innerHTML = barCells(Math.min(1, S.high / BURN_AT)); $('#lock').setAttribute('aria-label', Math.min(100, Math.round(S.high / BURN_AT * 100)) + ' percent of the way to the burn');
@@ -382,7 +382,7 @@ let fullAt = 0, miss = 0; async function poll() {
   setTimeout(poll, 2000);
 }
 async function pull(extras) {
-  try { const r = await fetch(CONFIG.marketApi + qs), j = r.ok && await r.json(); if (j && j.cap > 0) { if (j.hist?.length) S.hist = j.hist; S.pool = j.pool; S.read = j.read; if (j.sol) S.sol = j.sol; S.high = Math.max(S.high, j.high || 0); if (!extras) take(j.cap, j.sol, j.change); numbers(); drawChart(); drawMap(); return; } } catch {} if (extras) return;
+  try { const r = await fetch(CONFIG.marketApi + qs), j = r.ok && await r.json(); if (j && j.cap > 0) { if (j.hist?.length) S.hist = j.hist; S.pool = j.pool; S.read = j.read; if (j.sol) S.sol = j.sol; S.high = Math.max(S.high, j.high || 0); if (!extras) take(j.cap, j.sol, j.change); numbers(); drawChart(); drawMap(); return; } if (j && j.waiting && !S.cap && !S.wait) { S.wait = true; numbers(); } } catch {} if (extras) return;
   try {
     const r = await (await fetch('https://api.dexscreener.com/latest/dex/tokens/' + DATA)).json(), p = CONFIG.pickPair(r.pairs, DATA, S.pool); if (!p) return;
     const cap = p.marketCap || p.fdv, first = !S.cap; if (p.quoteToken?.symbol === 'SOL') S.sol = p.priceUsd / p.priceNative;
@@ -402,7 +402,7 @@ const boot = d => {
   setCap(S.cap, true); world.show(world.live); rail(); theme(); meter(); plates(); fit(); ticker(); setInterval(ticker, 20000);
   if (d.food) $('#food').value = d.food; if (d.msg) $('#msg').value = d.msg;
   setTimeout(() => speak(fill(V().hi[0])), 900); setInterval(() => { if (!busy && bub.style.visibility !== 'visible' && seen.get('hero') && !document.hidden) speak(fill(pick(V().think))); }, 11000);
-  if (LIVE) { poll(); pullFees(); setInterval(pullFees, 60000); pullHolders(); setInterval(pullHolders, 60000); } else sampleHolders(); setInterval(strength, 900); world.active(true); requestAnimationFrame(frame);
+  if (LIVE) { poll(); const slowly = (f, got) => { const go = async () => { await f(); setTimeout(go, got() ? 60000 : 8000); }; go(); }; slowly(pullFees, () => S.fees != null); slowly(pullHolders, () => S.holders?.length); } else sampleHolders(); setInterval(strength, 900); world.active(true); requestAnimationFrame(frame);
 };
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { fit(); world.size(); drawMap(); drawChart(); for (const [el] of bigs) big(el); }, 120); }); (document.fonts?.load(`900 80px "Big Shoulders Display"`, 'Bear$0') || Promise.resolve()).then(() => { fontOk = true; for (const [el, b] of bigs) big(el); }).catch(() => {});
 if (!LIVE) window.b2b = { S, world, theme, setCap, visit, ask };
