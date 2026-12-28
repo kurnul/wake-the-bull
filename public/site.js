@@ -346,7 +346,7 @@ addEventListener('keyup', e => { const k = KEY[e.key]; if (k) world.keys[k] = fa
 $$('[data-k]').forEach(b => { b.onpointerdown = e => { b.setPointerCapture(e.pointerId); world.keys[b.dataset.k] = true; }; b.onpointerup = b.onpointercancel = () => world.keys[b.dataset.k] = false; b.oncontextmenu = e => e.preventDefault(); }); $('#pj').onclick = () => world.jump(); $('#ph').onclick = () => world.attack();
 $('#back').onclick = () => world.stage === world.live ? world.home() : visit(world.live);
 $$('[data-copy]').forEach(b => b.onclick = async () => { if (!CONFIG.ca) return toast('The contract address goes live at launch'); try { await navigator.clipboard.writeText(CONFIG.ca); toast('Contract address copied'); } catch { toast(CONFIG.ca); } sound('coin'); });
-$$('[data-buy]').forEach(a => { a.target = '_blank'; a.rel = 'noopener'; if (CONFIG.ca) a.href = 'https://pump.fun/coin/' + CONFIG.ca; });
+$$('[data-buy]').forEach(a => { a.hidden = !CONFIG.ca; if (a.hidden) a.style.display = 'none'; a.target = '_blank'; a.rel = 'noopener'; if (CONFIG.ca) a.href = 'https://pump.fun/coin/' + CONFIG.ca; });
 $('#brand').textContent = CONFIG.ticker; $('#brand2').textContent = CONFIG.name; document.title = CONFIG.name; if (CONFIG.x) { $('#xlink').hidden = false; $('#xlink').href = CONFIG.x; } if (CONFIG.ca) { $('#bigca').textContent = CONFIG.ca; $('header .ca').textContent = `CA: ${CONFIG.ca.slice(0, 4)}…${CONFIG.ca.slice(-4)}`; $('#pre').hidden = LIVE && !TEST; $('#dex').hidden = !LIVE; $('#dex').href = 'https://dexscreener.com/solana/' + DATA; }
 
 /* ---------- preview controls ---------- */
