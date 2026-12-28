@@ -1,4 +1,4 @@
-const { caOf, SOL, get, curve, pairs, send } = require('./_lib.js');
+const { CONFIG, caOf, SOL, get, curve, pairs, send } = require('./_lib.js');
 async function solPrice() { const ps = await pairs(SOL), p = ps.filter(p => p.baseToken.address === SOL && /^USD/.test(p.quoteToken.symbol)).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0))[0]; return p ? +p.priceUsd : 0; }
 const seen = {};
 async function history(CA, pool, supply) {
@@ -10,11 +10,12 @@ async function history(CA, pool, supply) {
 module.exports = async (req, res) => {
   const CA = caOf(req); if (!CA) return send(res, 60, { live: false });
   const errs = []; let cap = 0, sol = 0, m = {}, pool = '', from = '';
-  try { const p = (await pairs(CA)).filter(p => p.baseToken?.address === CA && (p.marketCap || p.fdv)).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0))[0]; if (p) { cap = p.marketCap || p.fdv; m = p.priceChange || {}; pool = p.pairAddress; from = 'dexscreener'; if (p.quoteToken?.symbol === 'SOL') sol = p.priceUsd / p.priceNative; try { await history(CA, pool, cap / p.priceUsd); } catch (e) { errs.push(e.message); } } } catch (e) { errs.push(e.message); }
-  if (!cap) try { const c = await curve(CA); if (c && !c.done && c.capSol) { sol = await solPrice(); cap = c.capSol * sol; from = 'chain'; } } catch (e) { errs.push(e.message); }
+  let c = null; try { c = await curve(CA); } catch (e) { errs.push(e.message); }
+  try { const l = await pairs(CA), home = c && l.filter(p => p.dexId === (c.done ? 'pumpswap' : 'pumpfun') && p.baseToken?.address === CA).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0))[0], p = CONFIG.pickPair(c && !c.done ? l.filter(p => p.dexId === 'pumpfun') : l, CA, home?.pairAddress); if (p) { cap = p.marketCap || p.fdv; m = p.priceChange || {}; pool = p.pairAddress; from = 'dexscreener'; if (p.quoteToken?.symbol === 'SOL') sol = p.priceUsd / p.priceNative; try { await history(CA, pool, cap / p.priceUsd); } catch (e) { errs.push(e.message); } } } catch (e) { errs.push(e.message); }
+  if (!cap) try { if (c && !c.done && c.capSol) { sol = await solPrice(); cap = c.capSol * sol; from = 'chain'; } } catch (e) { errs.push(e.message); }
   if (!sol) try { sol = await solPrice(); } catch {}
   if (errs.length) console.warn('market', errs.join(' | '));
   if (!cap) return send(res, 0, { live: true, error: 'No price yet' }, 503);
   const hist = seen[CA] || { l: [], high: 0 };
-  send(res, 8, { live: true, cap, sol, from, change: { h1: m.h1 || 0, h24: m.h24 || 0 }, high: Math.max(cap, hist.high), hist: hist.l });
+  send(res, 8, { live: true, cap, sol, from, pool, change: { h1: m.h1 || 0, h24: m.h24 || 0 }, high: Math.max(cap, hist.high), hist: hist.l });
 };

@@ -365,7 +365,7 @@ function take(cap, sol, change) {
 }
 /* the price, every 6 seconds, straight from DexScreener: each visitor uses their own allowance and none of Vercel's */
 async function quick() {
-  const r = await fetch('https://api.dexscreener.com/latest/dex/tokens/' + DATA, { signal: AbortSignal.timeout(4000) }), j = r.ok && await r.json(), p = (j?.pairs || []).filter(p => p.baseToken?.address === DATA && (p.marketCap || p.fdv)).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0))[0]; if (!p) return false;
+  const r = await fetch('https://api.dexscreener.com/latest/dex/tokens/' + DATA, { signal: AbortSignal.timeout(4000) }), j = r.ok && await r.json(), p = CONFIG.pickPair(j?.pairs, DATA, S.pool); if (!p) return false;
   const cap = p.marketCap || p.fdv, k = S.hist.at(-1); if (cap === S.cap) return true; if (k) { k.c = cap; k.h = Math.max(k.h, cap); k.l = Math.min(k.l, cap); } take(cap, p.quoteToken?.symbol === 'SOL' ? p.priceUsd / p.priceNative : 0, p.priceChange); ticker(); if (seen.get('climb')) { drawChart(); drawMap(); } return true;
 }
 /* our own server fills in the rest: price history once a minute, and the on-chain price until DexScreener lists the coin */
@@ -374,10 +374,10 @@ let fullAt = 0; async function poll() {
   setTimeout(poll, 6000);
 }
 async function pull(extras) {
-  try { const r = await fetch(CONFIG.marketApi + qs), j = r.ok && await r.json(); if (j && j.cap > 0) { if (j.hist?.length) S.hist = j.hist; S.high = Math.max(S.high, j.high || 0); if (!extras) take(j.cap, j.sol, j.change); numbers(); drawChart(); drawMap(); return; } } catch {} if (extras) return;
+  try { const r = await fetch(CONFIG.marketApi + qs), j = r.ok && await r.json(); if (j && j.cap > 0) { if (j.hist?.length) S.hist = j.hist; S.pool = j.pool; S.high = Math.max(S.high, j.high || 0); if (!extras) take(j.cap, j.sol, j.change); numbers(); drawChart(); drawMap(); return; } } catch {} if (extras) return;
   try {
-    const r = await (await fetch('https://api.dexscreener.com/latest/dex/tokens/' + DATA)).json(), ps = (r.pairs || []).filter(p => p.baseToken?.address === DATA && (p.marketCap || p.fdv)); if (!ps.length) return;
-    const p = ps.sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0))[0], cap = p.marketCap || p.fdv, first = !S.cap; if (p.quoteToken?.symbol === 'SOL') S.sol = p.priceUsd / p.priceNative;
+    const r = await (await fetch('https://api.dexscreener.com/latest/dex/tokens/' + DATA)).json(), p = CONFIG.pickPair(r.pairs, DATA, S.pool); if (!p) return;
+    const cap = p.marketCap || p.fdv, first = !S.cap; if (p.quoteToken?.symbol === 'SOL') S.sol = p.priceUsd / p.priceNative;
     if (first) { if (cap >= BURN_AT) S.burned = world.gate = true; S.ref = cap; S.refT = Date.now(); world.live = stageAt(cap); setCap(cap, true); world.show(world.live); rail(); theme(); } else setCap(cap); history(p, cap); if (first) { const c = p.priceChange || {}; world.str = Math.max(12, Math.min(95, 50 + (c.h1 || 0) * .6 + (c.h24 || 0) * .1)); strength(); }
   } catch { if (!S.cap) $('#goal').firstChild.textContent = 'Could not reach the price feed. Trying again in a moment.'; }
 }

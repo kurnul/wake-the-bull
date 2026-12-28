@@ -18,4 +18,4 @@ async function curve(mint) {
 }
 /* every reply is cached at Vercel's edge, so a thousand visitors cost one upstream call */
 const send = (res, secs, body, code = 200) => { res.setHeader('cache-control', code === 200 ? `public, max-age=0, s-maxage=${secs}, stale-while-revalidate=${secs * 4}` : 'no-store'); res.status(code).json(body); };
-module.exports = { caOf, FEES, PUMP, AMM, SOL, pda, get, rpc, curve, pairs, send };
+module.exports = { CONFIG, caOf, FEES, PUMP, AMM, SOL, pda, get, rpc, curve, pairs, send };

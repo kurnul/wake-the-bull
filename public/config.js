@@ -13,4 +13,10 @@ const CONFIG = {
   feesSol: null,          // or type the fee total by hand
   burnTx: ''              // Solscan link to the burn, once it has happened
 };
+/* Which market is the coin's real one? Anybody can open a side pool with a few dollars in it and a nonsense price, so:
+   a PumpSwap pool with real money in it (the coin has graduated), else the pool our server confirmed on chain, else pump.fun itself. */
+CONFIG.pickPair = (pairs, mint, pool) => {
+  const l = (pairs || []).filter(p => p.baseToken?.address === mint && (p.marketCap || p.fdv) && +p.priceUsd > 0).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0));
+  return l.find(p => p.dexId === 'pumpswap' && p.liquidity?.usd >= 1000) || (pool && l.find(p => p.pairAddress === pool)) || l.find(p => p.dexId === 'pumpfun') || l[0];
+};
 if (typeof module !== 'undefined') module.exports = CONFIG;
