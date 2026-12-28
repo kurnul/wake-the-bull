@@ -1,7 +1,7 @@
 /* Everything to change at launch lives here. */
 const CONFIG = {
-  name: 'Wake the Bull',
-  ticker: 'WAKE',
+  name: 'Snooze',
+  ticker: 'SNOOZE',
   released: false,        // THE LAUNCH SWITCH. true turns off the demo and starts live data
   ca: '',                 // pump.fun contract address. Empty until the new coin exists; the first one, WakeBRKwjWTKPy3iefRzfe3o5udbdTic6ggPCcqDAff, was called off on 2026-12-28
   oldCa: 'WakeBRKwjWTKPy3iefRzfe3o5udbdTic6ggPCcqDAff', // the coin that was called off, named at the bottom of the page so nobody buys it by mistake

@@ -14,18 +14,17 @@ const fill = (s, f) => s.replace(/\{cap\}/g, LIVE && !S.cap ? 'No price yet' : m
 /* ---------- headlines made of characters ---------- */
 const bigs = new Map(), scr = mk(4, 4, () => {}).getContext('2d', { willReadFrequently: true });
 function big(el, txt, col) {
-  if (el.id !== 'cap' && el.id !== 'fees') { if (txt != null && el.textContent !== txt) el.textContent = txt; return; } /* only the two big numbers are made of characters */
-  let b = bigs.get(el); if (!b) { el.textContent = ''; const s = document.createElement('span'), c = document.createElement('canvas'); s.className = 'sr'; c.setAttribute('aria-hidden', 'true'); el.append(s, c); bigs.set(el, b = { s, c, src: mk(4, 4, () => {}), p: null }); el.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(); b.p = [(e.clientX - r.left) / b.cw, (e.clientY - r.top) / b.ch]; b.hot = 1; }); }
+  let b = bigs.get(el); if (!b) { el.textContent = ''; const s = document.createElement('span'), c = document.createElement('canvas'); s.className = 'sr'; c.setAttribute('aria-hidden', 'true'); el.append(s, c); bigs.set(el, b = { s, c, src: mk(4, 4, () => {}), p: null }); el.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(); b.p = [(e.clientX - r.left) / b.cw, (e.clientY - r.top) / b.ch]; b.hot = Math.max(b.hot || 0, 1); }); el.addEventListener('click', () => b.hot = 6); }
   if (txt != null) { if (b.txt === txt && b.w === el.clientWidth && b.theme === world?.stage && b.ok === fontOk) return; b.txt = txt; b.s.textContent = txt; } b.col = col || b.col; layout(el, b); paintBig(b, 0);
 }
-let fontOk = false; const face = 'Mochiy,ui-rounded,sans-serif';
+let fontOk = false; const face = 'Recur,Menlo,monospace';
 function layout(el, b) {
-  b.w = el.clientWidth; b.theme = world?.stage; b.ok = fontOk; const cs = getComputedStyle(el), px = parseFloat(cs.fontSize); b.cw = 2.5; b.ch = 3.8; const kx = 2 / b.cw, ky = 3 / b.ch, g = scr; g.font = `400 100px ${face}`; const wd = t => g.measureText(t).width * px / 100 * 1.02, max = Math.max(120, parseFloat(cs.maxWidth) || b.w); const L = [''];
+  b.w = el.clientWidth; b.theme = world?.stage; b.ok = fontOk; const cs = getComputedStyle(el), px = parseFloat(cs.fontSize); b.cw = px < 60 ? 1.8 : 2.5; b.ch = px < 60 ? 2.7 : 3.8; const kx = 2 / b.cw, ky = 3 / b.ch, g = scr; g.font = `1000 100px ${face}`; const wd = t => g.measureText(t).width * px / 100 * .93, max = Math.max(120, parseFloat(cs.maxWidth) || b.w); const L = [''];
   for (const w of b.txt.split(' ')) { const t = (L.at(-1) + ' ' + w).trim(); if (wd(t) > max && L.at(-1)) L.push(w); else L[L.length - 1] = t; }
-  const lh = px * .86, W = Math.ceil(Math.max(...L.map(wd)) * kx / 2 + 1) * 2, H = Math.ceil(L.length * lh * ky / 3 + 1) * 3, c = b.src; c.width = W; c.height = H; const q = c.getContext('2d'); q.scale(kx, ky); q.font = `400 ${px}px ${face}`; q.textBaseline = 'alphabetic'; q.letterSpacing = px * .02 + 'px'; q.fillStyle = b.col === 'acc' ? st().css.acc : st().css.ink; L.forEach((t, i) => q.fillText(t, 1, lh * i + px * .77));
+  const lh = px * .86, W = Math.ceil(Math.max(...L.map(wd)) * kx / 2 + 1) * 2, H = Math.ceil(L.length * lh * ky / 3 + 1) * 3, c = b.src; c.width = W; c.height = H; const q = c.getContext('2d'); q.scale(kx, ky); q.font = `1000 ${px}px ${face}`; q.textBaseline = 'alphabetic'; q.letterSpacing = -px * .045 + 'px'; q.fillStyle = b.col === 'acc' ? st().css.acc : st().css.ink; L.forEach((t, i) => q.fillText(t, 1, lh * i + px * .77));
   b.c.style.width = W / 2 * b.cw + 'px'; b.c.style.height = H / 3 * b.ch + 'px';
 }
-function paintBig(b, t) { Ascii(b.c, { act: b.src }, { cw: b.cw, ch: b.ch, bg: st().css.bg, t, clear: true, txt: true }); if (b.p && b.hot > 0) { const g = b.c.getContext('2d'), kx = b.c.width / (b.src.width / 2), ky = b.c.height / (b.src.height / 3); g.font = `700 ${ky * 1.1}px monospace`; for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28, r = Math.random() * 5 * b.hot, x = Math.floor(b.p[0] + Math.cos(a) * r * 1.6), y = Math.floor(b.p[1] + Math.sin(a) * r); g.clearRect(x * kx, y * ky, kx, ky); if (Math.random() < .6) { g.fillStyle = st().css.acc; g.fillText(GLYPHS[4 + Math.floor(Math.random() * 10)], x * kx, (y + .85) * ky); } } b.hot -= .06; } }
+function paintBig(b, t) { Ascii(b.c, { act: b.src }, { cw: b.cw, ch: b.ch, bg: st().css.bg, t, clear: true, txt: true }); if (b.p && b.hot > 0) { const g = b.c.getContext('2d'), kx = b.c.width / (b.src.width / 2), ky = b.c.height / (b.src.height / 3); g.font = `700 ${ky * 1.1}px monospace`; for (let i = 0; i < 26 + b.hot * 40; i++) { const a = Math.random() * 6.28, r = Math.random() * 5 * b.hot, x = Math.floor(b.p[0] + Math.cos(a) * r * 1.6), y = Math.floor(b.p[1] + Math.sin(a) * r); g.clearRect(x * kx, y * ky, kx, ky); if (Math.random() < .6) { g.fillStyle = st().css.acc; g.fillText(GLYPHS[4 + Math.floor(Math.random() * 10)], x * kx, (y + .85) * ky); } } b.hot -= b.hot > 1 ? .5 : .06; } }
 let bigT = 0; function tickBigs(n) { if (n - bigT < 110 || calm) return; bigT = n; for (const [el, b] of bigs) { const r = el.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) paintBig(b, n / 1000); } }
 
 /* ---------- sound ---------- */
@@ -37,7 +36,7 @@ const tone = (f, f2, d, type = 'square', v = .06, at = 0) => { const o = ac.crea
 const noise = (d, f, v = .12) => { const b = ac.createBuffer(1, ac.sampleRate * d, ac.sampleRate), a = b.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / a.length); const s = ac.createBufferSource(), l = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; l.type = 'lowpass'; l.frequency.value = f; g.gain.value = v; s.connect(l).connect(g).connect(bus); s.start(); };
 const FX = { jump: () => tone(180, 420, .16), throw: () => tone(300, 700, .2, 'triangle'), eat: () => { [0, .09, .18].forEach(t => tone(160, 70, .07, 'square', .07, t)); }, pet: () => { tone(520, 780, .1, 'triangle'); tone(780, 1040, .14, 'triangle', .06, .1); }, grow: () => tone(400, 900, .12, 'triangle', .05), pump: () => { [220, 294, 370, 494, 740].forEach((f, i) => tone(f, f * 1.05, .16, 'square', .05, i * .06)); }, dump: () => { noise(.6, 700, .28); tone(320, 40, .6, 'sawtooth', .1); }, coin: () => { tone(1100, 1100, .05, 'square', .02); tone(1500, 1500, .08, 'square', .02, .05); }, smash: n => { noise(.22, 1800); tone(240 + (n || 0) * 70, 60, .18); }, wall: () => { noise(.8, 900, .25); [262, 330, 392, 523, 659].forEach((f, i) => tone(f, f, .22, 'square', .05, .25 + i * .09)); }, roar: k => cry(k, .4, .45), beat: () => { Cries.thud(ac, bus, ac.currentTime, 74, .22, .9); Cries.thud(ac, bus, ac.currentTime + .2, 60, .26, .7); }, creak: () => { Cries.puff(ac, bus, ac.currentTime, .5, [300, 900], .3); tone(90, 140, .5, 'sawtooth', .05); }, snap: () => { Cries.thud(ac, bus, ac.currentTime, 150, .7, 1); Cries.puff(ac, bus, ac.currentTime, .5, [5000, 400], .8); tone(1180, 1120, 1.1, 'triangle', .06); tone(1250, 1190, 1.1, 'triangle', .06); }, rise: () => { Cries.puff(ac, bus, ac.currentTime, 1.9, [200, 4200], .3); tone(60, 420, 1.8, 'sawtooth', .04); } };
 const sound = (n, a) => { if (sndOn && ac) try { FX[n]?.(a); } catch {} };
-const sndUI = () => { $('#snd').textContent = sndOn ? 'Sound on' : 'Sound off'; $('#snd').setAttribute('aria-pressed', sndOn); }; sndUI();
+const sndUI = () => { $('#snd').textContent = sndOn ? 'Sound on' : 'Sound off'; $('#snd').setAttribute('aria-pressed', sndOn); }; sndUI(); setTimeout(() => { zsUI(); snUI(); });
 $('#snd').onclick = () => { sndOn = !sndOn; store.set('snd2', sndOn); sndUI(); if (sndOn) { audio(); sound('pet'); } else if (ac) { ac.suspend(); } };
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t.h); t.h = setTimeout(() => t.classList.remove('on'), 2600); };
 
@@ -49,15 +48,15 @@ const hero = $('#hero');
 /* ---------- world ---------- */
 world = World($('#world'), {
   sound,
-  bubble(x, y) { if (bub.style.visibility !== 'visible') return; const W = hero.clientWidth, small = W < 720, right = W - 14, top = small ? 216 : 10; if (small) x = 9e3; bub.style.transform = `translate(${Math.round(Math.max(8, Math.min(right - bw, x - bw / 2)))}px,${Math.round(Math.max(top, y - bhh - 6))}px)`; },
+  bubble(x, y) { if (bub.style.visibility !== 'visible') return; const W = hero.clientWidth, small = W < 720, right = W - 14, top = small ? $('.hud').offsetHeight + 8 : 10; if (small) x = 9e3; bub.style.transform = `translate(${Math.round(Math.max(8, Math.min(right - bw, x - bw / 2)))}px,${Math.round(Math.max(top, y - bhh - 6))}px)`; },
   pet() { speak(fill(V().love)); }, smash() { $('#smashed').textContent = world.smashed; }, wall() { if (Math.random() < .5) speak(fill(world.stage === 5 ? 'The gate opens at $150,000.' : `Not yet. We go through at ${money(st().hi)}.`)); },
   grew() { store.set('plants', world.plants); }, meter,
   ate(n) {
     const v = V(), line = fill(v.fav.test(n) ? v.favs : v.bad.test(n) ? v.bads : pick(v.eat), n); S.ate++; S.plates.unshift({ n, line, k: st().k }); S.plates.length = Math.min(S.plates.length, 8); store.set('ate', S.ate); store.set('plates', S.plates); plates(); speak(line);
     if (world.frenzy <= 0) { world.full++; if (world.full >= 5) { world.frenzy = 9; world.pop('ZOOMIES', st().css.acc); sound('wall'); } } meter();
   },
-  holder(w) { card(w); },
-  shh() { speak('Zzz. Zzzzzz.', 1800); toast(`Shh. The ${st().one} is asleep`); }, next() { toast(`The ${STAGES[world.live + 1].one} is asleep. It wakes up at ${money(STAGES[world.live].hi)}`); }
+  holder(w) { card(w); }, jolt() { $('#snooze').classList.remove('on'); sound('jump'); speak(pick(MORE)); },
+  shh() { world.poke(4); sound('pet'); speak(pick(['Zzz. Zzzzzz.', 'Mmf. No.', 'Zzz... go away... zzz.', 'Not yet. Zzz.']), 1800); toast(`Shh. The ${st().one} is asleep`); }, next() { toast(`The ${STAGES[world.live + 1].one} is asleep. It wakes up at ${money(STAGES[world.live].hi)}`); }
 });
 world.plants = store.get('plants', {});
 function meter() { $('#meter').textContent = '[' + '#'.repeat(Math.min(5, world.full)) + '.'.repeat(Math.max(0, 5 - world.full)) + ']'; $('#mlab').textContent = world.frenzy > 0 ? 'Zoomies! Run through everything' : 'Feed it five times for zoomies'; }
@@ -67,9 +66,9 @@ function plates() { $('#ate').textContent = S.ate; $('#plates').replaceChildren(
 function theme() {
   const s = st(), r = document.documentElement.style; for (const k in s.css) r.setProperty('--' + k, s.css[k]);
   const v = V(), Lv = liveSt(), here = world.stage === world.live, past = world.stage < world.live, done = S.high >= BURN_AT;
-  big($('#h1'), here ? `The ${s.one} is awake` : `The ${s.one} is asleep`); hero.classList.toggle('peek', !here); $$('h2').forEach(h => h.id === 'askh' || big(h, bigs.get(h)?.txt ?? h.textContent, h.id === 'vh' ? 'acc' : ''));
+  big($('#h1'), here ? `The ${s.one} is\u00a0awake` : `The ${s.one} is\u00a0asleep`); hero.classList.toggle('peek', !here); $$('h2').forEach(h => h.id === 'askh' || big(h, bigs.get(h)?.txt ?? h.textContent, h.id === 'vh' ? 'acc' : ''));
   $('#cond').textContent = cond(s.k); $('#mood').innerHTML = '<span></span>'; $('#mood').firstChild.textContent = here ? v.line : past ? `It had its turn. The ${Lv.one} is awake further up.` : `Shh. It wakes up at ${money(s.lo)}.`;
-  $('#hitword').textContent = Lv.hit + ' a red candle'; $('#food').placeholder = 'Feed it ' + v.ph; big($('#askh'), `Talk to the ${Lv.one}`); $('#askp').textContent = v.mean;
+  $('#hitword').textContent = Lv.hit + ' a red candle'; $('#food').placeholder = 'Feed it ' + v.ph; big($('#askh'), `Talk to the\u00a0${Lv.one}`); $('#askp').textContent = v.mean;
   $('#back').classList.toggle('here', here); $('#back').textContent = here ? 'Go to the market cap' : `Back to the ${Lv.one}`;
   $('#snacks').innerHTML = v.foods.map(f => `<button type="button" data-f="${f}" title="Throw ${f}" aria-label="Throw ${f}"aria-hidden="false">${f}</button>`).join(''); $$('#snacks button').forEach(b => { b.onclick = () => world.feed(b.dataset.f); });
   $('#chips').innerHTML = ['Who are you?', 'What is the market cap?', 'When do the fees burn?', `What do you think of the ${STAGES[world.live === 5 ? 0 : 5].one}?`, 'Tell me a joke'].map(q => `<button type="button">${q}</button>`).join(''); $$('#chips button').forEach(b => b.onclick = () => ask(b.textContent));
@@ -113,17 +112,17 @@ function sampleHolders() { const l = []; for (let i = 0; i < 34; i++) l.push({ w
 /* preview only: a move brings wallets in or scares them off */
 function churn(d) { const l = S.holders.map(h => ({ ...h })); if (d > 0) { for (let i = 0; i < 2; i++) l.push({ w: fake(), n: Math.round((2 + Math.random() * 14) * 1e6) }); const h = l[Math.floor(Math.random() * 8)]; if (h) h.n = Math.round(h.n * (1.1 + Math.random() * .3)); } else { for (let i = 0; i < 2 && l.length > 14; i++) l.splice(6 + Math.floor(Math.random() * (l.length - 8)), 1); const h = l[Math.floor(Math.random() * 8)]; if (h) h.n = Math.round(h.n * .7); } setHolders(l); }
 function card(w, keep) {
-  const c = $('#card'), i = S.holders.findIndex(h => h.w === w); S.card = i < 0 ? null : w; if (i < 0) { c.hidden = true; if (!keep) world.pick(null); return; } const h = S.holders[i]; c.hidden = false; $('#ck').textContent = `${cap1(kind(w))}, holder number ${i + 1}`; $('#cw').textContent = w; $('#cn').textContent = `${Math.round(h.n).toLocaleString('en-US')} WAKE`; $('#cp').textContent = `${(h.n / SUPPLY * 100).toFixed(2)}% of the supply`; const a = $('#cs'); a.hidden = !LIVE; a.href = 'https://solscan.io/account/' + encodeURIComponent(w);
+  const c = $('#card'), i = S.holders.findIndex(h => h.w === w); S.card = i < 0 ? null : w; if (i < 0) { c.hidden = true; if (!keep) world.pick(null); return; } const h = S.holders[i]; c.hidden = false; $('#ck').textContent = `${cap1(kind(w))}, holder number ${i + 1}`; $('#cw').textContent = w; $('#cn').textContent = `${Math.round(h.n).toLocaleString('en-US')} SNOOZE`; $('#cp').textContent = `${(h.n / SUPPLY * 100).toFixed(2)}% of the supply`; const a = $('#cs'); a.hidden = !LIVE; a.href = 'https://solscan.io/account/' + encodeURIComponent(w);
 }
 $('#cx').onclick = () => card(null);
 function herdList() {
   const k = liveSt(), names = HERD[k.k]; $('#herdp').textContent = `Every holder is a small animal walking along with the ${k.one}. Right now they are ${many(names[0])}, ${many(names[1])} and ${many(names[2])}. The bigger the bag, the bigger the animal.`;
   $('#herdn').textContent = LIVE ? `${S.count.toLocaleString('en-US')} holders` : `${S.count} sample holders. These wallets are made up until the coin is live.`;
-  $('#top').replaceChildren(...S.holders.slice(0, 12).map((h, i) => { const li = document.createElement('li'), b = document.createElement('button'), c = document.createElement('canvas'), t = document.createElement('span'), n = document.createElement('b'), p = document.createElement('small'); b.type = 'button'; t.textContent = addr(h.w); n.textContent = tokens(h.n) + ' WAKE'; p.textContent = `${(h.n / SUPPLY * 100).toFixed(2)}%, ${kind(h.w)}`; b.append(c, t, n, p); b.onclick = () => show(h.w); li.append(b); critPic(c, h.w); return li; }));
+  $('#top').replaceChildren(...S.holders.slice(0, 12).map((h, i) => { const li = document.createElement('li'), b = document.createElement('button'), c = document.createElement('canvas'), t = document.createElement('span'), n = document.createElement('b'), p = document.createElement('small'); b.type = 'button'; t.textContent = addr(h.w); n.textContent = tokens(h.n) + ' SNOOZE'; p.textContent = `${(h.n / SUPPLY * 100).toFixed(2)}%, ${kind(h.w)}`; b.append(c, t, n, p); b.onclick = () => show(h.w); li.append(b); critPic(c, h.w); return li; }));
 }
 function critPic(cv, w, f = 0) { const q = hash(w), m = mk(CW, CH, g => g.drawImage(critter(HERD[liveSt().k][q % 3], (q >>> 4) % 6, f), 0, 0)); Ascii(cv, { act: m }, { cw: 4, ch: 6, bg: st().css.bg, clear: true }); }
 const show = w => { if (world.stage !== world.live) wakeView(); hero.scrollIntoView(); card(w); world.pick(w); };
-$('#find').onsubmit = e => { e.preventDefault(); const v = $('#wal').value.trim(), o = $('#found'); o.textContent = ''; if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v)) { o.textContent = 'That is not a full Solana address. Paste the whole thing, 32 to 44 characters.'; return; } const h = S.holders.find(h => h.w === v); if (h) return show(v); o.textContent = `Not in the herd${LIVE ? '' : ' yet'}. If it held WAKE it would be a ${kind(v)} right now.`; };
+$('#find').onsubmit = e => { e.preventDefault(); const v = $('#wal').value.trim(), o = $('#found'); o.textContent = ''; if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v)) { o.textContent = 'That is not a full Solana address. Paste the whole thing, 32 to 44 characters.'; return; } const h = S.holders.find(h => h.w === v); if (h) return show(v); o.textContent = `Not in the herd${LIVE ? '' : ' yet'}. If it held SNOOZE it would be a ${kind(v)} right now.`; };
 
 /* ---------- market cap ---------- */
 const barCells = (n, w = 24) => { const k = Math.floor(n * w); return `[<b>${'#'.repeat(k)}</b>${k < w ? '<i>+</i>' : ''}${'.'.repeat(Math.max(0, w - k - 1))}]`; };
@@ -140,7 +139,7 @@ function advance() {
   const run = f => { if (!seenIt) return f(); busy = world.busy = true; bub.style.visibility = 'hidden'; world.charge(() => { busy = world.busy = false; f(); }); };
   if (gate) return run(() => { S.burned = world.gate = true; wipe(5, '$150,000! Time to burn', () => theme()); });
   const i = up && seenIt ? world.live + 1 : to, last = i === to, s = STAGES[i], full = up && last;
-  const next = () => (full ? takeover : wipe)(i, up ? `The ${s.one} is awake` : `Back to the ${s.one} for now`, () => { world.live = i; S.ref = S.cap; S.hitT = Date.now(); world.setCap(S.cap); world.show(i); world.setHolders(S.holders, true); theme(); rail(); cry(s.k); if (last) setTimeout(() => speak(fill(pick(VOICE[s.k].hi))), 1500); });
+  const next = () => (full ? takeover : wipe)(i, up ? `The ${s.one} is\u00a0awake` : `Back to the ${s.one} for now`, () => { world.live = i; S.ref = S.cap; S.hitT = Date.now(); world.setCap(S.cap); world.show(i); world.setHolders(S.holders, true); theme(); rail(); cry(s.k); if (last) setTimeout(() => speak(fill(pick(VOICE[s.k].hi))), 1500); });
   up ? run(next) : next();
 }
 function numbers() {
@@ -148,11 +147,11 @@ function numbers() {
   big($('#cap'), LIVE && !S.cap ? S.wait ? 'Soon' : 'Loading' : money(S.cap), 'acc'); $('#simv').textContent = money(S.cap); if (document.activeElement !== $('#sim') || auto) $('#sim').value = S.cap;
   $('#capl').textContent = LIVE ? 'Market cap' : 'Preview market cap';
   $('#bar').innerHTML = barCells(f); $('#bar').setAttribute('aria-label', Math.round(f * 100) + ' percent of the way to ' + money(g));
-  $('#goal').innerHTML = '<span></span>'; $('#goal').firstChild.textContent = S.wait && !S.cap ? 'Waiting for WAKE on pump.fun. This page picks it up by itself.' : done ? 'The burn gate is open.' : stageAt(S.cap) > world.live ? `Time to wake the ${STAGES[world.live + 1].one}!` : nx ? `${money(Math.max(0, g - S.cap))} more and the ${liveSt().one} wakes the ${nx.one}.` : `${money(Math.max(0, BURN_AT - S.cap))} more until the full buyback and burn.`;
+  $('#goal').innerHTML = '<span></span>'; $('#goal').firstChild.textContent = S.wait && !S.cap ? 'Waiting for SNOOZE on pump.fun. This page picks it up by itself.' : done ? 'The burn gate is open.' : stageAt(S.cap) > world.live ? `Time to wake the ${STAGES[world.live + 1].one}!` : nx ? `${money(Math.max(0, g - S.cap))} more and the ${liveSt().one} wakes the ${nx.one}.` : `${money(Math.max(0, BURN_AT - S.cap))} more until the full buyback and burn.`;
   $('#next').textContent = done ? 'All six are up. The vault opens.' : `${money(g - S.cap)} to the next wall. ${world.live + 1} of 6 animals awake so far.`;
   big($('#fees'), S.fees == null ? 'Not posted yet' : S.fees.toFixed(2), 'acc'); $('#feel').textContent = S.fees == null ? '' : 'SOL in fees generated so far' + (LIVE ? S.sol ? `, about ${money(S.fees * S.sol)}` : '' : ' (preview)');
   $('#lock').innerHTML = barCells(Math.min(1, S.high / BURN_AT)); $('#lock').setAttribute('aria-label', Math.min(100, Math.round(S.high / BURN_AT * 100)) + ' percent of the way to the burn');
-  $('#vp').textContent = done ? (CONFIG.burnTx ? 'The fees bought back WAKE and burned it. The transaction is on Solscan.' : LIVE ? 'The gate is open. The burn transaction will be posted here.' : 'This is what $150,000 looks like. All the fees buy back WAKE and burn it.') : 'Every trade pays a creator fee and it waits in here. The bull takes over at $100,000. At $150,000 all of it buys back WAKE and burns it.';
+  $('#vp').textContent = done ? (CONFIG.burnTx ? 'The fees bought back SNOOZE and burned it. The transaction is on Solscan.' : LIVE ? 'The gate is open. The burn transaction will be posted here.' : 'This is what $150,000 looks like. All the fees buy back SNOOZE and burn it.') : 'Every trade pays a creator fee and it waits in here. The bull takes over at $100,000. At $150,000 all of it buys back SNOOZE and burns it.';
   $('#stats').innerHTML = [['Market cap', money(S.cap)], ['Highest so far', money(S.high)], ['Animals woken', `${world.live + 1} of 6`], ['Left until the burn', money(Math.max(0, BURN_AT - S.high))]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
   $$('#rail button').forEach((b, i) => { const q = STAGES[i], F = i < 6 ? (S.cap - q.lo) / ((q.top || q.hi) - q.lo) : S.high / BURN_AT; b.style.setProperty('--f', Math.max(0, Math.min(1, F))); b.classList.toggle('live', i === world.live); b.classList.toggle('seen', i === world.stage && i !== world.live); });
   $$('#six li').forEach((b, i) => { b.classList.toggle('live', i === world.live); const a = b.querySelector('.aw'); if (a) a.textContent = i === world.live ? 'Awake now' : i < world.live ? 'Had its turn' : `Asleep until ${short(STAGES[i].lo)}`; });
@@ -167,7 +166,7 @@ function rail() {
   $('#rail').innerHTML = STAGES.map((s, i) => `<li><button type="button" aria-label="Look at the ${s.one}, ${short(s.lo)} to ${short(s.hi)}"><b>${s.name === 'Black swan' ? 'Swan' : s.name}<i class="zz">zz</i></b><span>${s.lo ? short(s.lo) : '$0'} to ${short(s.hi)}</span></button></li>`).join('') + '<li><button type="button" class="fire"><b>Burn</b><span>$150K</span></button></li>';
   $$('#rail button').forEach((b, i) => { b.onclick = () => i < 6 ? visit(i) : $('#vault').scrollIntoView(); }); numbers();
 }
-$('#six').innerHTML = STAGES.map(s => `<li><canvas></canvas><h3>${s.name}</h3><p class="r">${s.lo ? short(s.lo) : '$0'} to ${short(s.hi)}</p><p class="aw"></p><p class="cond">${cond(s.k)}</p><p>${VOICE[s.k].mean.slice(cond(s.k).length + 2)}</p></li>`).join('') + '<li class="end"><h3>Burn</h3><p class="r">$150K</p><p class="cond">Full buyback</p><p>All fees buy back WAKE and burn it.</p></li>';
+$('#six').innerHTML = STAGES.map(s => `<li><canvas></canvas><h3>${s.name}</h3><p class="r">${s.lo ? short(s.lo) : '$0'} to ${short(s.hi)}</p><p class="aw"></p><p class="cond">${cond(s.k)}</p><p>${VOICE[s.k].mean.slice(cond(s.k).length + 2)}</p></li>`).join('') + '<li class="end"><h3>Burn</h3><p class="r">$150K</p><p class="cond">Full buyback</p><p>All fees buy back SNOOZE and burn it.</p></li>';
 const portraits = t => $$('#six canvas').forEach((c, i) => portrait(c, STAGES[i].k, 3, t));
 
 /* ---------- den: the animal up close ---------- */
@@ -195,10 +194,10 @@ function answer(q) {
   if (t(/\b(contract|address|ca)\b/)) return CONFIG.ca ? `It is printed at the bottom of this page. It starts ${CONFIG.ca.slice(0, 4)} and ends ${CONFIG.ca.slice(-4)}. Match every letter.${LIVE ? '' : ' The coin itself is not out yet.'}` : 'It is not out yet. When it is, it will be on this page first.';
   if (t(/should i|good (buy|invest)|financial|worth buying|how much.*(buy|put)|will it (go|pump|moon)|price predict/)) return pick(['I climb. I do not tell anyone to buy. That one is yours.', 'No animal on this hill gives financial advice.']);
   if (t(/how.*(buy|get)|where.*buy|\bbuy\b/)) return (LIVE ? '' : 'It is not out yet. When it is: ') + 'On pump.fun. The button on this page goes there. Check that the address matches first.';
-  if (t(/holder|herd|wallet|who.*hold|small animals|biggest bag/)) { const h = S.holders[0]; return h ? `${S.count} of them down here with me. The biggest is a ${kind(h.w)}, ${addr(h.w)}, with ${tokens(h.n)} WAKE.` : 'Nobody down here yet. Quiet.'; }
+  if (t(/holder|herd|wallet|who.*hold|small animals|biggest bag/)) { const h = S.holders[0]; return h ? `${S.count} of them down here with me. The biggest is a ${kind(h.w)}, ${addr(h.w)}, with ${tokens(h.n)} SNOOZE.` : 'Nobody down here yet. Quiet.'; }
   if (t(/\b(mean|represent|stand for|stands for|purpose|symbol)|market condition|what.*(project|coin|site).*about|why.*animals/)) return `Every animal here is a kind of market. I am this one: ${cond(liveSt().k).toLowerCase()}. The higher the climb, the better the market, all the way to the bull.`;
   if (t(/hurt|strength|strong|health|pain|how (are|do) you (feel|doing)|you ok/)) return `I am ${MOOD(world.str)}. ${pick(world.str < 45 ? v.down : v.up)}`;
-  if (t(/fee|burn|vault|inject/)) return `${feeText()} ${S.fees == null ? 'are' : 'is'} waiting in the vault. At $150,000 all of it buys back WAKE and burns it. ${money(Math.max(0, BURN_AT - S.high))} to go.`;
+  if (t(/fee|burn|vault|inject/)) return `${feeText()} ${S.fees == null ? 'are' : 'is'} waiting in the vault. At $150,000 all of it buys back SNOOZE and burns it. ${money(Math.max(0, BURN_AT - S.high))} to go.`;
   if (t(/rug|scam|safe|trust|legit|honeypot/)) return fill(v.rug);
   if (t(/market ?cap|mcap|\bmc\b|price|chart|how (high|far)|where are (we|you)/)) return fill(v.price);
   if (t(/what('s| is)? next|next (animal|stage|level)|takes? over|wall|resistance|milestone|goal/)) return nx ? `${money(nx.lo)} breaks and the ${nx.one} takes over. That is ${money(nx.lo - S.cap)} away.` : fill('No animal after me. Only the burn gate at $150,000.');
@@ -226,7 +225,7 @@ function drawMap() {
   for (let i = 1; i < 7; i++) { const x = Math.round(i < 6 ? i * w : W * .955), y = Math.round(ridge(x, W, H)), v = i < 6 ? STAGES[i].lo : BURN_AT, on = S.high >= v; mo.fillStyle = on ? c.acc : c.mute; for (let j = 0; j < 8; j++) mo.fillRect(X(x), Y(y - 30 + j * 4), 3 * u, Y(2.4)); text(mo, short(v), Math.min(X(x) + 34 * u, mc.width - 34 * u), Math.max(5 * u, Y(y - 29)), on ? c.acc : c.ink, Math.max(1, Math.round((b.width < 720 ? 2 : 3) * u)), c.bg); }
   const px = Math.round(at) * q, py = ridge(at, W, H) * qy, mw = mini.offsetWidth; mini.style.left = Math.max(-20, Math.min(b.width - mw + 10, px - mw / 2)) + 'px'; mini.style.top = py - mini.offsetHeight * .84 + 'px'; mc.q = q;
 }
-const mapCol = [['#a98fe6', '#d3c5f5', '#c9b6f3'], ['#ff9a8d', '#ffd0c8', '#ffc0b6'], ['#7dd49a', '#c3edd0', '#abe5bd'], ['#ffae58', '#ffd9ae', '#ffc98c'], ['#74bdf5', '#c0e1fa', '#a5d5f9'], ['#ffcb33', '#ffe99c', '#ffe07a']];
+const mapCol = [['#8fc3e2', '#c9e2f0', '#b0d5ea'], ['#e79c92', '#f7d3cb', '#f0b8af'], ['#7dbd90', '#c8e3cd', '#a5d3b0'], ['#6fccc6', '#c2ebe6', '#9adcd7'], ['#ffa873', '#ffdcc2', '#ffc49d'], ['#fbc02d', '#ffe59a', '#ffd766']];
 mc.onpointermove = e => { const b = mc.getBoundingClientRect(), x = e.clientX - b.left; hoverX = x / mc.q; const cap = Math.min(BURN_AT, xToCap(hoverX, mc.W)), i = stageAt(cap), t = $('#tip'); t.textContent = `${money(Math.round(cap / 100) * 100)}, ${STAGES[i].ground}`; t.style.visibility = 'visible'; t.style.left = Math.min(b.width - t.offsetWidth - 8, x + 14) + 'px'; t.style.top = Math.max(4, e.clientY - b.top - 44) + 'px'; drawMap(); };
 mc.onpointerleave = () => { hoverX = null; $('#tip').style.visibility = 'hidden'; drawMap(); }; mc.onclick = e => { const i = Math.min(5, Math.floor((e.clientX - mc.getBoundingClientRect().left) / mc.q / colW(mc.W))); hero.scrollIntoView(); visit(i); };
 
@@ -239,7 +238,7 @@ function drawChart() {
   for (const v of lines) { CL[0].fillStyle = c.mute; for (let x = 0; x < W - R; x += 6) CL[0].fillRect(x, Math.round(y(v) / 3) * 3, 3, 3); }
   L.forEach((k, i) => { const x = Math.round(i * w / 2) * 2, up = k.c >= k.o, g = CL[1], z = Math.max(2, Math.floor(w * .8 / 2) * 2); g.fillStyle = up ? '#5fc795' : '#ff8d99'; g.fillRect(x + z / 2 - 1, y(k.h), 2, Math.max(1, y(k.l) - y(k.h))); g.fillRect(x, y(Math.max(k.o, k.c)), z, Math.max(3, Math.abs(y(k.o) - y(k.c)))); });
   const g = Ascii(hc, { back: CL[0].canvas, act: CL[1].canvas }, { cw, ch, bg: c.bg, clear: true }), u = hc.width / (W / 2 * cw); for (const v of lines) text(g, short(v), hc.width - 24 * u, Math.round(y(v) / 3) * ch * u - 2 * u, c.ink, Math.max(1, Math.round(2 * u)));
-  if (L.length < 2) { g.fillStyle = c.mute; g.font = 14 * u + 'px Maru,sans-serif'; g.fillText('The first candles show up here once trading starts.', 0, 30 * u); }
+  if (L.length < 2) { g.fillStyle = c.mute; g.font = 14 * u + 'px Recur,monospace'; g.fillText('The first candles show up here once trading starts.', 0, 30 * u); }
 }
 
 /* ---------- vault of coins you can shove around ---------- */
@@ -277,7 +276,35 @@ function march(dt, n) {
 /* the wake-up is played on the hill itself: the climber runs over and the next one opens its eyes */
 const takeover = wipe;
 
-const fit = () => document.documentElement.style.setProperty('--pv', $('#preview').offsetHeight + 'px'), trail = () => {};
+/* ---------- the pointer: letters light up behind it, z's float off, clicks throw feathers ---------- */
+const tr = $('#trail'), tg = tr.getContext('2d'), Q = 13, LIT = ' .:-=+*x%#&8@$'; let lit = new Map(), bitsUp = [], feathers = [], rings = [], lastP = null, walked = 0, tq = 1;
+const fit = () => { document.documentElement.style.setProperty('--pv', $('#preview').offsetHeight + 'px'); tq = Math.min(2, devicePixelRatio || 1); tr.width = innerWidth * tq; tr.height = innerHeight * tq; };
+const zUp = (x, y, k = 1) => bitsUp.length < 60 && bitsUp.push({ x, y, l: 1.5, k: k * (.7 + Math.random() * .8), q: Math.random() * 6 });
+const feather = (x, y, vx, vy) => feathers.length < 260 && feathers.push({ x, y, vx, vy, l: 2.4 + Math.random(), q: Math.random() * 6, c: '~~))((,`'[Math.floor(Math.random() * 8)], z: 14 + Math.random() * 14 });
+if (!calm) addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') return; const x = e.clientX, y = e.clientY, p = lastP || [x, y], d = Math.hypot(x - p[0], y - p[1]), n = Math.min(30, Math.ceil(d / Q)); lastP = [x, y];
+  for (let i = 1; i <= n; i++) { const cx = Math.round((p[0] + (x - p[0]) * i / n) / Q), cy = Math.round((p[1] + (y - p[1]) * i / n) / Q); lit.set(cx + ',' + cy, 1); for (let j = 0; j < 2; j++) { const k = cx + Math.round(Math.random() * 4 - 2) + ',' + (cy + Math.round(Math.random() * 4 - 2)); lit.set(k, Math.max(lit.get(k) || 0, .3 + Math.random() * .45)); } }
+  walked += d; if (walked > 120) { walked = 0; zUp(x, y - 8); }
+}, { passive: true });
+let combo = 0, comboT = 0, zs = store.get('zs', 0); const zsUI = () => $('#zs').textContent = zs.toLocaleString('en-US') + ' z';
+addEventListener('pointerdown', e => {
+  if (e.button) return; const n = Date.now(); combo = n - comboT < 650 ? combo + 1 : 1; comboT = n; zs++; store.set('zs', zs); zsUI(); if (calm) return;
+  rings.push({ x: e.clientX, y: e.clientY, l: 1, n: combo }); for (let i = 0; i < 6 + Math.min(8, combo); i++) { const a = Math.random() * 6.28, v = 60 + Math.random() * 130; feather(e.clientX, e.clientY, Math.cos(a) * v, Math.sin(a) * v - 70); } zUp(e.clientX, e.clientY - 16, 1.4);
+  if (combo === 10) { combo = 0; pillow(); }
+}, { passive: true });
+function pillow() { toast('PILLOW FIGHT'); sound('wall'); world.hopAll(190); for (let i = 0; i < 170; i++) feather(Math.random() * innerWidth, -20 - Math.random() * 260, (Math.random() - .5) * 60, 40 + Math.random() * 60); }
+function trail(dt) {
+  if (calm) return; const any = lit.size || bitsUp.length || feathers.length || rings.length; if (!any && trail.clean) return; trail.clean = !any; tg.setTransform(tq, 0, 0, tq, 0, 0); tg.clearRect(0, 0, innerWidth, innerHeight); const c = st().css; tg.textAlign = 'center'; tg.textBaseline = 'middle';
+  tg.font = `800 ${Q + 2}px Recur,Menlo,monospace`; for (const [k, v] of lit) { const n = v - dt * 1.5; if (n <= 0) { lit.delete(k); continue; } lit.set(k, n); const [x, y] = k.split(','); tg.globalAlpha = Math.min(.9, n * 1.2); tg.fillStyle = n > .7 ? c.acc : c.mute; tg.fillText(LIT[Math.min(13, 1 + Math.floor(n * 13))], x * Q, y * Q); }
+  tg.fillStyle = c.acc; for (const r of rings) { r.l -= dt * 2; const R = (1 - r.l) * (46 + Math.min(10, r.n) * 7) + 8, m = 14 + Math.min(10, r.n) * 2; tg.globalAlpha = Math.max(0, r.l); tg.font = `900 ${15 + Math.min(10, r.n)}px Recur,monospace`; for (let i = 0; i < m; i++) tg.fillText('z', r.x + Math.cos(i / m * 6.283) * R, r.y + Math.sin(i / m * 6.283) * R); if (r.n > 2) { tg.font = `1000 ${20 + r.n * 3}px Recur,monospace`; tg.globalAlpha = Math.min(1, r.l * 1.6); tg.fillText('x' + r.n, r.x, r.y - R - 14); } } rings = rings.filter(r => r.l > 0);
+  tg.fillStyle = c.ink; for (const z of bitsUp) { z.l -= dt; z.y -= 34 * dt; tg.globalAlpha = Math.max(0, Math.min(1, z.l)); tg.font = `900 ${Math.round((13 + (1.5 - z.l) * 11) * z.k)}px Recur,monospace`; tg.fillText('z', z.x + Math.sin(z.l * 4 + z.q) * 7, z.y); } bitsUp = bitsUp.filter(z => z.l > 0);
+  for (const f of feathers) { f.l -= dt; f.vx *= 1 - dt * 1.6; f.vy += (62 - f.vy) * dt * 2.4; f.x += (f.vx + Math.sin(f.l * 4 + f.q) * 34) * dt; f.y += f.vy * dt; tg.save(); tg.translate(f.x, f.y); tg.rotate(Math.sin(f.l * 3 + f.q) * .9); tg.globalAlpha = Math.max(0, Math.min(1, f.l * 1.4)); tg.font = `900 ${f.z}px Recur,monospace`; tg.lineWidth = 5; tg.lineJoin = 'round'; tg.strokeStyle = c.ink; tg.strokeText(f.c, 0, 0); tg.fillStyle = '#ffffff'; tg.fillText(f.c, 0, 0); tg.restore(); } feathers = feathers.filter(f => f.l > 0 && f.y < innerHeight + 40); tg.globalAlpha = 1;
+}
+
+/* ---------- the snooze button ---------- */
+let snoozed = store.get('snoozed', 0); const snUI = () => $('#snn').textContent = snoozed ? `hit ${snoozed} ${snoozed === 1 ? 'time' : 'times'}` : 'go on, hit it';
+const MORE = ['Five more minutes...', 'I was having such a good dream.', 'Is it green yet?', 'Who keeps doing that?', 'I am awake. I am awake. I am.', 'What year is it?', 'You again.'];
+$('#snooze').onclick = () => { if (busy) return; if (world.stage !== world.live) wakeView(); if (!world.snooze()) return; snoozed++; store.set('snoozed', snoozed); snUI(); bub.style.visibility = 'hidden'; sound('coin'); $('#snooze').classList.add('on'); };
 
 /* ---------- controls ---------- */
 const KEY = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', Shift: 'run' };
@@ -288,7 +315,7 @@ $$('[data-k]').forEach(b => { b.onpointerdown = e => { b.setPointerCapture(e.poi
 $('#back').onclick = () => world.stage === world.live ? world.home() : visit(world.live);
 $$('[data-copy]').forEach(b => b.onclick = async () => { if (!CONFIG.ca) return toast('The contract address goes live at launch'); try { await navigator.clipboard.writeText(CONFIG.ca); toast('Contract address copied'); } catch { toast(CONFIG.ca); } sound('coin'); });
 $$('[data-buy]').forEach(a => { a.hidden = !CONFIG.ca; if (a.hidden) a.style.display = 'none'; a.target = '_blank'; a.rel = 'noopener'; if (CONFIG.ca) a.href = 'https://pump.fun/coin/' + CONFIG.ca; });
-$('#brand').textContent = CONFIG.name; if (CONFIG.oldCa && CONFIG.oldCa !== CONFIG.ca) $('#old').textContent = `An earlier WAKE coin (${CONFIG.oldCa}) was called off on December 28, 2026. This site does not follow it.`; $('header .ca').hidden = !CONFIG.ca; $('#copy2').hidden = !CONFIG.ca; $('#check').hidden = !CONFIG.ca; document.title = CONFIG.name; if (CONFIG.x) { $('#xlink').hidden = false; $('#xlink').href = CONFIG.x; } if (CONFIG.ca) { $('#bigca').textContent = CONFIG.ca; $('header .ca').textContent = `CA: ${CONFIG.ca.slice(0, 4)}…${CONFIG.ca.slice(-4)}`; $('#pre').hidden = LIVE && !TEST; $('#dex').hidden = !LIVE; $('#dex').href = 'https://dexscreener.com/solana/' + DATA; }
+$('#brand').textContent = CONFIG.name; if (CONFIG.oldCa && CONFIG.oldCa !== CONFIG.ca) $('#old').textContent = `An earlier coin of ours, WAKE (${CONFIG.oldCa}), was called off on December 28, 2026. It is not this coin.`; $('header .ca').hidden = !CONFIG.ca; $('#copy2').hidden = !CONFIG.ca; $('#check').hidden = !CONFIG.ca; document.title = CONFIG.name; if (CONFIG.x) { $('#xlink').hidden = false; $('#xlink').href = CONFIG.x; } if (CONFIG.ca) { $('#bigca').textContent = CONFIG.ca; $('header .ca').textContent = `CA: ${CONFIG.ca.slice(0, 4)}…${CONFIG.ca.slice(-4)}`; $('#pre').hidden = LIVE && !TEST; $('#dex').hidden = !LIVE; $('#dex').href = 'https://dexscreener.com/solana/' + DATA; }
 
 /* ---------- preview controls ---------- */
 const stopAuto = () => { clearInterval(auto); auto = null; $('#auto').textContent = 'Full climb'; };
@@ -338,14 +365,14 @@ async function pullFees() { if (CONFIG.feesSol != null) { S.fees = CONFIG.feesSo
 const seen = new Map(), io = new IntersectionObserver(es => es.forEach(e => { seen.set(e.target.id, e.isIntersecting); if (e.target === hero && !e.isIntersecting) wakeView(); if (e.target === hero) world.active(e.isIntersecting && !document.hidden); }), { rootMargin: '60px' }); [hero, $('#ask'), $('#climb'), $('#vault'), $('#coin')].forEach(e => io.observe(e)); document.addEventListener('visibilitychange', () => world.active(!document.hidden && seen.get('hero') !== false));
 let lt = performance.now(), slow = 0, mapN = 0; function frame(n) { const dt = Math.min(.05, (n - lt) / 1000); lt = n; if (seen.get('ask')) drawDen(dt); if (seen.get('climb')) { const s = liveSt(); paint(msp, s.k, { t: n / 1000, ph: n / 300, go: auto ? 1 : 0, blink: n % 4000 < 120 }, { rim: s.rim }); Ascii(mini, { act: msp.c }, { cw: 3, ch: 4.5, bg: st().css.bg, t: n / 1000, clear: true }); if (n - slow > 130) { slow = n; if (!calm) portraits(n / 1000); if ((mapN = (mapN + 1) % 4) === 0) { drawMap(); if (auto) drawChart(); } } } if (seen.get('vault')) vaultStep(dt); if (seen.get('coin')) march(dt, n); trail(dt); tickBigs(n); requestAnimationFrame(frame); }
 const boot = d => {
-  $('#preview').hidden = LIVE && !TEST; if (TEST) { const s = document.createElement('span'); s.innerHTML = '<b>Test page.</b> '; s.append(`Real numbers from another coin (${DATA.slice(0, 4)}…${DATA.slice(-4)}), not WAKE.`); [...$('#preview').children].forEach(e => e.style.display = 'none'); s.style.flex = '1 1 auto'; $('#preview').prepend(s); } if (d.cap) S.cap = d.cap; world.live = stageAt(S.cap); world.stage = world.live; fit(); world.size();
+  $('#preview').hidden = LIVE && !TEST; if (TEST) { const s = document.createElement('span'); s.innerHTML = '<b>Test page.</b> '; s.append(`Real numbers from another coin (${DATA.slice(0, 4)}…${DATA.slice(-4)}), not SNOOZE.`); [...$('#preview').children].forEach(e => e.style.display = 'none'); s.style.flex = '1 1 auto'; $('#preview').prepend(s); } if (d.cap) S.cap = d.cap; world.live = stageAt(S.cap); world.stage = world.live; fit(); world.size();
   if (!LIVE) { let v = 1800; for (let i = 0; i < 52; i++) { const o = v; v = Math.max(900, v + (S.cap - v) / (56 - i) + (Math.random() - .5) * S.cap * .16); S.hist.push({ o, c: v, h: Math.max(o, v) * (1 + Math.random() * .05), l: Math.min(o, v) * (1 - Math.random() * .05), n: 9 }); } S.high = Math.max(...S.hist.map(k => k.h), S.cap); if (stageAt(S.high) !== world.live) S.high = S.cap; }
   setCap(S.cap, true); world.show(world.live); rail(); theme(); meter(); plates(); fit(); ticker(); setInterval(ticker, 20000);
   if (d.food) $('#food').value = d.food; if (d.msg) $('#msg').value = d.msg;
   setTimeout(() => speak(fill(V().hi[0])), 900); setInterval(() => { if (!busy && bub.style.visibility !== 'visible' && seen.get('hero') && !document.hidden) speak(fill(pick(V().think))); }, 18000);
   if (LIVE) { poll(); const slowly = (f, got) => { const go = async () => { await f(); setTimeout(go, got() ? 60000 : 8000); }; go(); }; slowly(pullFees, () => S.fees != null); slowly(pullHolders, () => S.holders?.length); } else sampleHolders(); setInterval(strength, 900); world.active(true); requestAnimationFrame(frame);
 };
-let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { fit(); world.size(); drawMap(); drawChart(); for (const [el] of bigs) big(el); }, 120); }); (document.fonts?.load('400 80px Mochiy', '$0') || Promise.resolve()).then(() => { fontOk = true; for (const [el, b] of bigs) big(el); }).catch(() => {});
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { fit(); world.size(); drawMap(); drawChart(); for (const [el] of bigs) big(el); }, 120); }); (document.fonts?.load('1000 80px Recur', '$0') || Promise.resolve()).then(() => { fontOk = true; for (const [el, b] of bigs) big(el); }).catch(() => {});
 if (!LIVE) window.b2b = { S, world, theme, setCap, visit, ask };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ cap: LIVE ? 0 : S.cap, food: $('#food').value, msg: $('#msg').value })); hot?.ready ? hot.ready(d => boot(d || {})) : boot(hot?.data || {});
 }

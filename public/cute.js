@@ -4,11 +4,11 @@ const K = 1, BW = 330, BH = 240, OX = 164, OY = 210;
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
 const hex = h => { const n = parseInt(h.slice(1), 16); return (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0; };
 const blend = (a, b, t) => { const p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16); return '#' + [16, 8, 0].map(s => Math.round((p >> s & 255) * (1 - t) + (q >> s & 255) * t).toString(16).padStart(2, '0')).join(''); };
-const Z = .9, MOUTH = { bear: [100, 104], crab: [100, 142], bunny: [100, 114], fox: [97, 113], whale: [84, 128], bull: [100, 127] };
+const Z = .9, MOUTH = { bear: [100, 104], swan: [120, 68], wolf: [97, 113], shark: [100, 114], whale: [84, 128], bull: [100, 127] };
 /* where thrown food lands */
 const mouthAt = Object.fromEntries(Object.entries(MOUTH).map(([k, [x, y]]) => [k, [(x - 100) * Z, (y - 190) * Z]]));
 /* three shades each, for the bits that fly around */
-const P = Object.fromEntries(Object.entries({ bear: ['#a994d6', '#cbbaf0', '#f1e9ff'], crab: ['#ff8b80', '#ffa196', '#ffd9d2'], bunny: ['#ffc3d6', '#ffffff', '#ffe9f0'], fox: ['#e88a34', '#ffab57', '#ffffff'], whale: ['#4b9fe0', '#74bdf5', '#eaf6ff'], bull: ['#8a5640', '#b97a59', '#ffdccb'] }).map(([k, v]) => [k, { 1: v, 2: v, 3: v }]));
+const P = Object.fromEntries(Object.entries({ bear: ['#b97b45', '#d79a5f', '#ffe6c4'], swan: ['#22304a', '#4a5168', '#69728d'], wolf: ['#5c6d88', '#93a3ba', '#eef3f8'], shark: ['#5a86a3', '#7fa9c4', '#f4fbff'], whale: ['#4b9fe0', '#74bdf5', '#eaf6ff'], bull: ['#96523f', '#a8604a', '#ffdccb'] }).map(([k, v]) => [k, { 1: v, 2: v, 3: v }]));
 
 const Ops = (() => {
   const cache = new Map(), num = s => +s || 0;
@@ -20,8 +20,8 @@ const Ops = (() => {
   });
   return (key, make) => cache.get(key) || (cache.set(key, walk(new DOMParser().parseFromString(`<svg>${make()}</svg>`, 'text/html').querySelector('svg'))), cache.get(key));
 })();
-const LINE = '#6a4d78';
-const PIVOT = { crab: [[36, 136], [164, 136]], bunny: [[80, 62]], fox: [[140, 176]], whale: [[152, 156]], bull: [[150, 152]] };
+const LINE = '#47536f';
+const PIVOT = { swan: [[44, 150]], wolf: [[140, 176]], shark: [[146, 172]], whale: [[152, 156]], bull: [[150, 152]] };
 function run(g, list, o) {
   for (const n of list) {
     if (n.cls && (n.cls.includes('eo') && o.shut || n.cls.includes('es') && !o.shut || n.cls.includes('spout') && o.sleep)) continue;
@@ -39,13 +39,13 @@ function paint(sp, kind, s, opt = {}) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, BW, BH); g.lineJoin = g.lineCap = 'round';
   g.translate(OX + s.atk * 13, OY - Math.abs(Math.sin(s.ph)) * 7 * go - s.atk * 6); g.rotate(Math.sin(s.ph) * .075 * go + s.atk * .2); g.scale(1 - br + s.eat * .03 - s.air * .04, 1 + br - s.eat * .04 * Math.abs(Math.sin(s.t * 14)) + s.air * .05); g.scale(Z, Z); g.translate(-100, -190);
   run(g, Ops(art, () => Critters.art(art, true)), { kind, shut: !!s.sleep || !!s.blink || s.happy > .25, sleep: s.sleep, time: s.t, atk: s.atk, i: 0, lw: .86 });
-  const m = MOUTH[kind]; if (s.mouth > .22 && !s.sleep) { g.beginPath(); g.ellipse(m[0], m[1] + 3, 9 + s.mouth * 3, 3 + s.mouth * 10, 0, 0, 6.284); g.fillStyle = '#a03a5c'; g.fill(); g.strokeStyle = INK; g.lineWidth = 5; g.stroke(); }
+  const m = MOUTH[kind]; if (s.mouth > .22 && !s.sleep && kind !== 'shark') { g.beginPath(); g.ellipse(m[0], m[1] + 3, 9 + s.mouth * 3, 3 + s.mouth * 10, 0, 0, 6.284); g.fillStyle = '#a03a5c'; g.fill(); g.strokeStyle = INK; g.lineWidth = 5; g.stroke(); }
   if (opt.dim || opt.flat) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = opt.flat ? .45 : s.sleep ? .3 : .16; g.fillStyle = opt.flat ? '#ff8fa0' : opt.dim; g.fillRect(0, 0, BW, BH); g.globalAlpha = 1; }
   return sp.c;
 }
 
 /* ---- holders: three small animals for each climber ---- */
-const HERD = { bear: ['mouse', 'hedgehog', 'owl'], crab: ['turtle', 'duck', 'starfish'], bunny: ['chick', 'sheep', 'frog'], fox: ['squirrel', 'cat', 'dog'], whale: ['penguin', 'octopus', 'seal'], bull: ['pig', 'calf', 'hen'] };
+const HERD = { bear: ['mouse', 'hedgehog', 'owl'], swan: ['duck', 'frog', 'chick'], wolf: ['sheep', 'squirrel', 'cat'], shark: ['turtle', 'starfish', 'octopus'], whale: ['penguin', 'seal', 'dog'], bull: ['pig', 'calf', 'hen'] };
 const MANY = { mouse: 'mice', octopus: 'octopuses', sheep: 'sheep', calf: 'calves', starfish: 'starfish' }, many = k => MANY[k] || k + 's', FLOATS = {};
 const Small = (() => {
   const S = `stroke="${INK}" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"`, e = (x, y, a, b, f, o = S) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${o}/>`, p = (d, f = 'none', o = S) => `<path d="${d}" fill="${f}" ${o}/>`;
@@ -84,9 +84,9 @@ const tokens = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 1 : 2).replace(/\.0+
 const addr = w => w.slice(0, 4) + '…' + w.slice(-4);
 
 /* ---- small, soft sounds. Off until the visitor turns them on ---- */
-const CRY = { bear: .7, crab: .5, bunny: .5, fox: .6, whale: 1.2, bull: .9 };
+const CRY = { bear: .7, swan: .6, wolf: 1, shark: .6, whale: 1.2, bull: .9 };
 const Cries = (() => {
   const note = (c, out, t, f, f2, d, g, type = 'sine') => { const o = c.createOscillator(), e = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + d); e.gain.setValueAtTime(.0001, t); e.gain.exponentialRampToValueAtTime(g, t + .03); e.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(e).connect(out); o.start(t); o.stop(t + d + .05); };
-  const SING = { bear: [[180, 140, .3, 0], [170, 210, .35, .3]], crab: [[900, 1200, .07, 0, 'triangle'], [900, 1200, .07, .14, 'triangle']], bunny: [[700, 1050, .12, 0], [850, 1300, .14, .16]], fox: [[620, 480, .12, 0, 'triangle'], [680, 900, .2, .17, 'triangle']], whale: [[190, 330, .6, 0], [330, 240, .55, .55]], bull: [[150, 200, .3, 0, 'triangle'], [200, 160, .5, .28, 'triangle']] };
+  const SING = { bear: [[180, 140, .3, 0], [170, 210, .35, .3]], swan: [[520, 640, .12, 0, 'triangle'], [600, 480, .22, .16, 'triangle']], wolf: [[330, 560, .3, 0], [560, 420, .5, .28]], shark: [[260, 180, .1, 0, 'triangle'], [260, 180, .1, .14, 'triangle'], [180, 120, .2, .28, 'triangle']], whale: [[190, 330, .6, 0], [330, 240, .55, .55]], bull: [[150, 200, .3, 0, 'triangle'], [200, 160, .5, .28, 'triangle']] };
   return { play(c, out, k, t, z = 1, g = 1) { for (const [a, b, d, at, ty] of SING[k]) note(c, out, t + at, a, b, d, .16 * g, ty); }, thud: (c, out, t, f, d, g) => note(c, out, t, f, f * .5, d, g * .15), puff: () => {} };
 })();

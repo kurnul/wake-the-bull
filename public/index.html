@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Wake the Bull</title>
-<meta name="description" content="The bull is asleep. As the market cap grows, each animal wakes up the next one, and each one means a better market.">
+<title>Snooze</title>
+<meta name="description" content="Six market animals, five of them asleep. As the market cap grows, each one wakes up the next.">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon.png">
-<meta name="theme-color" content="#efeafc">
-<meta property="og:title" content="Wake the Bull">
-<meta property="og:description" content="The bull is asleep. As the market cap grows, each animal wakes up the next one.">
-<meta property="og:image" content="https://wakethebull.xyz/og-letters.jpg">
+<meta name="theme-color" content="#e3f1f8">
+<meta property="og:title" content="Snooze">
+<meta property="og:description" content="Six market animals, five of them asleep. As the market cap grows, each one wakes up the next.">
+<meta property="og:image" content="https://wakethebull.xyz/og-snooze.jpg">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://wakethebull.xyz/">
 <link rel="canonical" href="https://wakethebull.xyz/">
@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<canvas id="trail" aria-hidden="true"></canvas>
 
 <div id="preview">
   <span><b>Preview.</b> <em>Pretend numbers until launch.</em></span>
@@ -30,8 +31,9 @@
 </div>
 
 <header>
-  <a class="logo" href="#hero"><img id="mark" src="icon.svg" width="42" height="42" alt=""><span id="brand">Wake the Bull</span></a>
+  <a class="logo" href="#hero"><img id="mark" src="icon.svg" width="44" height="44" alt=""><span id="brand">Snooze</span></a>
   <nav><a href="#ask">Talk to it</a><a href="#herd">Holders</a><a href="#climb">The climb</a><a href="#vault">Fee vault</a></nav>
+  <span id="zs" title="One z for every click"></span>
   <button id="snd" type="button" aria-pressed="false">Sound off</button>
   <a class="x" id="xlink" hidden>X</a>
   <button class="ca" type="button" data-copy>CA</button>
@@ -44,21 +46,22 @@
   <div class="hud">
     <h1 id="h1">The bear is awake</h1>
     <p id="cond">Bear market</p>
-    <p class="lead">As the market cap grows, each animal wakes up the next one. The last one is the bull.</p>
+    <p class="lead">Everyone up here is asleep. When the market cap grows, whoever is awake goes and wakes the next one. The bull is last.</p>
     <p id="mood"></p>
     <div class="cap"><span id="capl">Market cap</span><strong id="cap">$0</strong></div>
     <div class="goal"><pre id="bar" role="img"></pre><p id="goal"></p><p id="str"></p></div>
-    <div class="go"><a class="btn" data-buy href="https://pump.fun">Buy WAKE on pump.fun</a><button class="btn alt" id="back" type="button">Go to the market cap</button></div>
+    <div class="go"><a class="btn" data-buy href="https://pump.fun">Buy SNOOZE on pump.fun</a><button class="btn alt" id="back" type="button">Go to the market cap</button></div>
   </div>
   <details class="play"><summary>How to play</summary>
-    <dl><div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>walk, with <kbd>Shift</kbd> run</dd></div><div><dt><kbd>Space</kbd></dt><dd>jump</dd></div><div><dt><kbd>X</kbd></dt><dd id="hitword">bop a red candle</dd></div><div><dt>Click</dt><dd>the ground to grow things, a small animal to see who it is</dd></div></dl>
+    <dl><div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>walk, with <kbd>Shift</kbd> run</dd></div><div><dt><kbd>Space</kbd></dt><dd>jump</dd></div><div><dt><kbd>X</kbd></dt><dd id="hitword">bop a red candle</dd></div><div><dt>Click</dt><dd>anything. Ten fast clicks start a pillow fight</dd></div></dl>
     <p class="score"><span>Red candles bopped</span><b id="smashed">0</b></p>
     <p class="score"><span id="mlab">Feed it five times for zoomies</span><i id="meter"></i></p>
   </details>
   <div id="bubble" aria-live="polite"><p></p></div>
   <div id="card" role="dialog" aria-label="Holder" hidden><button id="cx" type="button" aria-label="Close">x</button><b id="ck"></b><p id="cw"></p><p id="cn"></p><p id="cp"></p><a id="cs">Open on Solscan</a></div>
   <div class="dock">
-    <form id="feed"><label class="sr" for="food">Throw it something to eat</label><input id="food" maxlength="24" autocomplete="off"><button class="btn" type="submit">Feed</button><div id="snacks"></div></form>
+    <div class="row"><button id="snooze" type="button"><b>SNOOZE</b><i id="snn"></i></button>
+    <form id="feed"><label class="sr" for="food">Throw it something to eat</label><input id="food" maxlength="24" autocomplete="off"><button class="btn" type="submit">Feed</button><div id="snacks"></div></form></div>
     <div class="pads"><button type="button" data-k="left" aria-label="Walk left">◀</button><button type="button" data-k="right" aria-label="Walk right">▶</button><button type="button" id="pj">Jump</button><button type="button" id="ph">Hit</button></div>
     <ol id="rail"></ol>
   </div>
@@ -110,8 +113,8 @@
 <section id="coin">
   <h2>Contract address</h2>
   <button id="bigca" type="button" data-copy>Not out yet. It will be posted right here.</button>
-  <div class="go"><a class="btn" data-buy href="https://pump.fun">Buy WAKE on pump.fun</a><button class="btn alt" id="copy2" type="button" data-copy>Copy the address</button><a class="btn alt" id="dex" hidden>Open the chart</a></div>
-  <p id="pre" hidden>Not released yet. This is the address WAKE will launch with, so the pump.fun page stays empty until then.</p>
+  <div class="go"><a class="btn" data-buy href="https://pump.fun">Buy SNOOZE on pump.fun</a><button class="btn alt" id="copy2" type="button" data-copy>Copy the address</button><a class="btn alt" id="dex" hidden>Open the chart</a></div>
+  <p id="pre" hidden>Not released yet. This is the address SNOOZE will launch with, so the pump.fun page stays empty until then.</p>
   <p id="check">Check it letter by letter. If an address you were sent does not match this one, it is not this coin.</p>
   <p id="old"></p>
   <canvas id="march" role="img" aria-label="The awake animal walking past the five sleeping ones"></canvas>
