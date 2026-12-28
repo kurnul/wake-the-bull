@@ -4,7 +4,7 @@ const CONFIG = {
   ticker: 'WAKE',
   released: false,        // THE LAUNCH SWITCH. true turns off the demo and starts live data
   ca: 'WakeBRKwjWTKPy3iefRzfe3o5udbdTic6ggPCcqDAff', // pump.fun contract address, shown on the page either way
-  testCa: '5n9EhMVBrVbQmKG1ttzy2Q6BJ3BBKeCJpqj7vVwgBu9D', // what /?test shows. /?test=ADDRESS shows any other coin. Both stop once released is true
+  testCa: 'BrnqtM7LwaerZgQdPSciMAEYoF9bS2vQVeYKaSgvpump', // what /?test shows. /?test=ADDRESS shows any other coin. Both stop once released is true
   x: '',                  // X profile link, e.g. https://x.com/yourcoin
   feeWallet: '',          // public address that collects the creator fees. Empty: read from the coin itself
   marketApi: '/api/market',
