@@ -363,8 +363,18 @@ $('#auto').onclick = () => { if (auto) return stopAuto(); S.burned = world.gate 
 function take(cap, sol, change) {
   if (sol) S.sol = sol; const first = !S.cap; if (first) { if (S.high >= BURN_AT || cap >= BURN_AT) S.burned = world.gate = true; S.ref = cap; S.refT = Date.now(); world.live = stageAt(cap); setCap(cap, true); world.show(world.live); rail(); theme(); world.str = Math.max(12, Math.min(95, 50 + (change?.h1 || 0) * .6 + (change?.h24 || 0) * .1)); strength(); } else setCap(cap);
 }
-async function pull() {
-  try { const r = await fetch(CONFIG.marketApi + qs), j = r.ok && await r.json(); if (j && j.cap > 0) { if (j.hist?.length) S.hist = j.hist; S.high = Math.max(S.high, j.high || 0); take(j.cap, j.sol, j.change); numbers(); drawChart(); drawMap(); return; } } catch {}
+/* the price, every 6 seconds, straight from DexScreener: each visitor uses their own allowance and none of Vercel's */
+async function quick() {
+  const r = await fetch('https://api.dexscreener.com/latest/dex/tokens/' + DATA, { signal: AbortSignal.timeout(4000) }), j = r.ok && await r.json(), p = (j?.pairs || []).filter(p => p.baseToken?.address === DATA && (p.marketCap || p.fdv)).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0))[0]; if (!p) return false;
+  const cap = p.marketCap || p.fdv, k = S.hist.at(-1); if (cap === S.cap) return true; if (k) { k.c = cap; k.h = Math.max(k.h, cap); k.l = Math.min(k.l, cap); } take(cap, p.quoteToken?.symbol === 'SOL' ? p.priceUsd / p.priceNative : 0, p.priceChange); ticker(); if (seen.get('climb')) { drawChart(); drawMap(); } return true;
+}
+/* our own server fills in the rest: price history once a minute, and the on-chain price until DexScreener lists the coin */
+let fullAt = 0; async function poll() {
+  if (!document.hidden || !S.cap) try { let ok = false; if (S.cap) try { ok = await quick(); } catch {} if (Date.now() - fullAt > (ok ? 60000 : 5000)) { fullAt = Date.now(); await pull(ok); } } catch {}
+  setTimeout(poll, 6000);
+}
+async function pull(extras) {
+  try { const r = await fetch(CONFIG.marketApi + qs), j = r.ok && await r.json(); if (j && j.cap > 0) { if (j.hist?.length) S.hist = j.hist; S.high = Math.max(S.high, j.high || 0); if (!extras) take(j.cap, j.sol, j.change); numbers(); drawChart(); drawMap(); return; } } catch {} if (extras) return;
   try {
     const r = await (await fetch('https://api.dexscreener.com/latest/dex/tokens/' + DATA)).json(), ps = (r.pairs || []).filter(p => p.baseToken?.address === DATA && (p.marketCap || p.fdv)); if (!ps.length) return;
     const p = ps.sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0))[0], cap = p.marketCap || p.fdv, first = !S.cap; if (p.quoteToken?.symbol === 'SOL') S.sol = p.priceUsd / p.priceNative;
@@ -384,7 +394,7 @@ const boot = d => {
   setCap(S.cap, true); world.show(world.live); rail(); theme(); meter(); plates(); fit(); ticker(); setInterval(ticker, 20000);
   if (d.food) $('#food').value = d.food; if (d.msg) $('#msg').value = d.msg;
   setTimeout(() => speak(fill(V().hi[0])), 900); setInterval(() => { if (!busy && bub.style.visibility !== 'visible' && seen.get('hero') && !document.hidden) speak(fill(pick(V().think))); }, 11000);
-  if (LIVE) { pull(); setInterval(pull, 15000); pullFees(); setInterval(pullFees, 60000); pullHolders(); setInterval(pullHolders, 60000); } else sampleHolders(); setInterval(strength, 900); world.active(true); requestAnimationFrame(frame);
+  if (LIVE) { poll(); pullFees(); setInterval(pullFees, 60000); pullHolders(); setInterval(pullHolders, 60000); } else sampleHolders(); setInterval(strength, 900); world.active(true); requestAnimationFrame(frame);
 };
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { fit(); world.size(); drawMap(); drawChart(); for (const [el] of bigs) big(el); }, 120); }); (document.fonts?.load(`900 80px "Big Shoulders Display"`, 'Bear$0') || Promise.resolve()).then(() => { fontOk = true; for (const [el, b] of bigs) big(el); }).catch(() => {});
 if (!LIVE) window.b2b = { S, world, theme, setCap, visit, ask };
