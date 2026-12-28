@@ -1,9 +1,9 @@
-const { caOf, PUMP, pda, rpc, pairs, send } = require('./_lib.js');
+const { where, caOf, PUMP, pda, rpc, pairs, send } = require('./_lib.js');
 module.exports = async (req, res) => {
   const CA = caOf(req); if (!CA) return send(res, 60, { count: 0, holders: [] });
   try {
     /* pools and the bonding curve hold tokens too, but they are not people */
-    const skip = new Set([pda(['bonding-curve', CA], PUMP)]); try { for (const p of await pairs(CA)) skip.add(p.pairAddress); } catch {}
+    const skip = new Set([pda(['bonding-curve', CA], PUMP)]); try { const w = await where(CA); if (w) skip.add(w.acc[0]); } catch {} try { for (const p of await pairs(CA)) skip.add(p.pairAddress); } catch {}
     const by = new Map(), add = (w, n) => n > 0 && !skip.has(w) && by.set(w, (by.get(w) || 0) + n); let full = true;
     try { let page = 1, cursor; for (; page <= 10; page++) { const r = await rpc('getTokenAccounts', { mint: CA, limit: 1000, ...(cursor ? { cursor } : {}) }), l = r.token_accounts || []; for (const a of l) add(a.owner, a.amount / 1e6); cursor = r.cursor; if (!cursor || l.length < 1000) break; } }
     catch { /* no Helius key: the 20 largest accounts are still public */
