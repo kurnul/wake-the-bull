@@ -19,4 +19,11 @@ CONFIG.pickPair = (pairs, mint, pool) => {
   const l = (pairs || []).filter(p => p.baseToken?.address === mint && (p.marketCap || p.fdv) && +p.priceUsd > 0).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0));
   return l.find(p => p.dexId === 'pumpswap' && p.liquidity?.usd >= 1000) || (pool && l.find(p => p.pairAddress === pool)) || l.find(p => p.dexId === 'pumpfun') || l[0];
 };
+/* Market cap in SOL, read from pump.fun's own accounts. Used by the page and by our server, so both always agree.
+   curve: the bonding curve account. pool: the graduated pool, its token vault and its SOL vault. */
+CONFIG.capOf = (kind, acc, supply) => {
+  const u = (b, o) => Number(new DataView(b.buffer, b.byteOffset).getBigUint64(o, true)), i = (b, o) => Number(new DataView(b.buffer, b.byteOffset).getBigInt64(o, true));
+  if (kind === 'curve') { const tok = u(acc[0], 8), sol = u(acc[0], 16); return { done: acc[0][48] === 1, sol: tok && sol ? sol / tok * supply / 1e9 : 0 }; }
+  const [pool, base, quote] = acc, virt = pool.length >= 261 ? i(pool, 245) : 0, tok = u(base, 64); return { done: true, sol: tok ? (u(quote, 64) + virt) / tok * supply / 1e9 : 0 };
+};
 if (typeof module !== 'undefined') module.exports = CONFIG;
