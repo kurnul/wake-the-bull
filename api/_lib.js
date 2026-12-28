@@ -24,7 +24,7 @@ async function where(mint) {
   const boss = PublicKey.findProgramAddressSync([Buffer.from('pool-authority'), key(mint)], PUMP)[0], pool = PublicKey.findProgramAddressSync([Buffer.from('pool'), Buffer.from([0, 0]), boss.toBuffer(), key(mint), key(SOL)], AMM)[0].toBase58();
   const a = (await rpc('getAccountInfo', [pool, { encoding: 'base64' }])).value; if (!a) return null; const b = Buffer.from(a.data[0], 'base64'), k = o => new PublicKey(b.subarray(o, o + 32)).toBase58(), acc = [k(139), k(171)];
   const v = (await rpc('getMultipleAccounts', [acc, { encoding: 'base64' }])).value.map(x => Number(Buffer.from(x.data[0], 'base64').readBigUInt64LE(64)));
-  return { kind: 'pool', pool, acc, supply: c.supply, cap: v[1] / v[0] * c.supply / 1e9, creator: c.creator, len: b.length };
+  return { kind: 'pool', pool, acc, supply: c.supply, cap: v[1] / v[0] * c.supply / 1e9, creator: c.creator, len: b.length, v, tail: b.subarray(203).toString('hex') };
 }
 /* every reply is cached at Vercel's edge, so a thousand visitors cost one upstream call */
 const send = (res, secs, body, code = 200) => { res.setHeader('cache-control', code === 200 ? `public, max-age=0, s-maxage=${secs}, stale-while-revalidate=${secs * 4}` : 'no-store'); res.status(code).json(body); };
