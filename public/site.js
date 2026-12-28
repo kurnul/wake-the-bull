@@ -1,7 +1,8 @@
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('b2b-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('b2b-' + k, JSON.stringify(v)); } catch {} } };
-const LIVE = CONFIG.released && !!CONFIG.ca, pick = a => a[Math.floor(Math.random() * a.length)], S = { cap: LIVE ? 0 : 6240, high: 0, fees: LIVE ? null : 0, sol: 0, hist: [], burned: false, ate: store.get('ate', 0), plates: store.get('plates', []) };
+const TEST = !!CONFIG.testCa && !CONFIG.released && new URLSearchParams(location.search).has('test'), DATA = TEST ? CONFIG.testCa : CONFIG.ca, qs = TEST ? '?test=1' : '';
+const LIVE = TEST || CONFIG.released && !!CONFIG.ca, pick = a => a[Math.floor(Math.random() * a.length)], S = { cap: LIVE ? 0 : 6240, high: 0, fees: LIVE ? null : 0, sol: 0, hist: [], burned: false, ate: store.get('ate', 0), plates: store.get('plates', []) };
 let world, busy = false, settle = 0, auto = null;
 const st = () => STAGES[world.stage], liveSt = () => STAGES[world.live], V = () => VOICE[liveSt().k];
 /* what each animal stands for: the first sentence of its meaning */
@@ -346,7 +347,7 @@ $$('[data-k]').forEach(b => { b.onpointerdown = e => { b.setPointerCapture(e.poi
 $('#back').onclick = () => world.stage === world.live ? world.home() : visit(world.live);
 $$('[data-copy]').forEach(b => b.onclick = async () => { if (!CONFIG.ca) return toast('The contract address goes live at launch'); try { await navigator.clipboard.writeText(CONFIG.ca); toast('Contract address copied'); } catch { toast(CONFIG.ca); } sound('coin'); });
 $$('[data-buy]').forEach(a => { a.target = '_blank'; a.rel = 'noopener'; if (CONFIG.ca) a.href = 'https://pump.fun/coin/' + CONFIG.ca; });
-$('#brand').textContent = CONFIG.ticker; $('#brand2').textContent = CONFIG.name; document.title = CONFIG.name; if (CONFIG.x) { $('#xlink').hidden = false; $('#xlink').href = CONFIG.x; } if (CONFIG.ca) { $('#bigca').textContent = CONFIG.ca; $('header .ca').textContent = `CA: ${CONFIG.ca.slice(0, 4)}…${CONFIG.ca.slice(-4)}`; $('#pre').hidden = LIVE; $('#dex').hidden = !LIVE; $('#dex').href = 'https://dexscreener.com/solana/' + CONFIG.ca; }
+$('#brand').textContent = CONFIG.ticker; $('#brand2').textContent = CONFIG.name; document.title = CONFIG.name; if (CONFIG.x) { $('#xlink').hidden = false; $('#xlink').href = CONFIG.x; } if (CONFIG.ca) { $('#bigca').textContent = CONFIG.ca; $('header .ca').textContent = `CA: ${CONFIG.ca.slice(0, 4)}…${CONFIG.ca.slice(-4)}`; $('#pre').hidden = LIVE && !TEST; $('#dex').hidden = !LIVE; $('#dex').href = 'https://dexscreener.com/solana/' + DATA; }
 
 /* ---------- preview controls ---------- */
 const stopAuto = () => { clearInterval(auto); auto = null; $('#auto').textContent = 'Full climb'; };
@@ -363,22 +364,22 @@ function take(cap, sol, change) {
   if (sol) S.sol = sol; const first = !S.cap; if (first) { if (S.high >= BURN_AT || cap >= BURN_AT) S.burned = world.gate = true; S.ref = cap; S.refT = Date.now(); world.live = stageAt(cap); setCap(cap, true); world.show(world.live); rail(); theme(); world.str = Math.max(12, Math.min(95, 50 + (change?.h1 || 0) * .6 + (change?.h24 || 0) * .1)); strength(); } else setCap(cap);
 }
 async function pull() {
-  try { const r = await fetch(CONFIG.marketApi), j = r.ok && await r.json(); if (j && j.cap > 0) { if (j.hist?.length) S.hist = j.hist; S.high = Math.max(S.high, j.high || 0); take(j.cap, j.sol, j.change); numbers(); drawChart(); drawMap(); return; } } catch {}
+  try { const r = await fetch(CONFIG.marketApi + qs), j = r.ok && await r.json(); if (j && j.cap > 0) { if (j.hist?.length) S.hist = j.hist; S.high = Math.max(S.high, j.high || 0); take(j.cap, j.sol, j.change); numbers(); drawChart(); drawMap(); return; } } catch {}
   try {
-    const r = await (await fetch('https://api.dexscreener.com/latest/dex/tokens/' + CONFIG.ca)).json(), ps = (r.pairs || []).filter(p => p.baseToken?.address === CONFIG.ca && (p.marketCap || p.fdv)); if (!ps.length) return;
+    const r = await (await fetch('https://api.dexscreener.com/latest/dex/tokens/' + DATA)).json(), ps = (r.pairs || []).filter(p => p.baseToken?.address === DATA && (p.marketCap || p.fdv)); if (!ps.length) return;
     const p = ps.sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0))[0], cap = p.marketCap || p.fdv, first = !S.cap; if (p.quoteToken?.symbol === 'SOL') S.sol = p.priceUsd / p.priceNative;
     if (first) { if (cap >= BURN_AT) S.burned = world.gate = true; S.ref = cap; S.refT = Date.now(); world.live = stageAt(cap); setCap(cap, true); world.show(world.live); rail(); theme(); } else setCap(cap); history(p, cap); if (first) { const c = p.priceChange || {}; world.str = Math.max(12, Math.min(95, 50 + (c.h1 || 0) * .6 + (c.h24 || 0) * .1)); strength(); }
   } catch { if (!S.cap) $('#goal').firstChild.textContent = 'Could not reach the price feed. Trying again in a moment.'; }
 }
-let histAt = 0; async function history(p, cap) { if (Date.now() - histAt < 9e4) return; histAt = Date.now(); try { const sup = cap / p.priceUsd, r = await (await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${p.pairAddress}/ohlcv/minute?aggregate=15&limit=120&currency=usd&token=${CONFIG.ca}`)).json(), l = r.data.attributes.ohlcv_list.reverse(); S.hist = l.map(k => ({ o: k[1] * sup, h: k[2] * sup, l: k[3] * sup, c: k[4] * sup })); S.high = Math.max(S.high, ...S.hist.map(k => Math.max(k.o, k.c))); numbers(); drawChart(); drawMap(); } catch {} }
-async function pullHolders() { try { const r = await (await fetch(CONFIG.holdersApi)).json(); if (Array.isArray(r.holders)) setHolders(r.holders.filter(h => typeof h.w === 'string' && h.n > 0), !S.holders.length, r.count); } catch {} }
-async function pullFees() { if (CONFIG.feesSol != null) { S.fees = CONFIG.feesSol; return numbers(); } try { const r = await (await fetch(CONFIG.feesApi)).json(); if (r.sol >= 0) { S.fees = r.sol; numbers(); } } catch {} }
+let histAt = 0; async function history(p, cap) { if (Date.now() - histAt < 9e4) return; histAt = Date.now(); try { const sup = cap / p.priceUsd, r = await (await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${p.pairAddress}/ohlcv/minute?aggregate=15&limit=120&currency=usd&token=${DATA}`)).json(), l = r.data.attributes.ohlcv_list.reverse(); S.hist = l.map(k => ({ o: k[1] * sup, h: k[2] * sup, l: k[3] * sup, c: k[4] * sup })); S.high = Math.max(S.high, ...S.hist.map(k => Math.max(k.o, k.c))); numbers(); drawChart(); drawMap(); } catch {} }
+async function pullHolders() { try { const r = await (await fetch(CONFIG.holdersApi + qs)).json(); if (Array.isArray(r.holders)) setHolders(r.holders.filter(h => typeof h.w === 'string' && h.n > 0), !S.holders.length, r.count); } catch {} }
+async function pullFees() { if (CONFIG.feesSol != null) { S.fees = CONFIG.feesSol; return numbers(); } try { const r = await (await fetch(CONFIG.feesApi + qs)).json(); if (r.sol >= 0) { S.fees = r.sol; numbers(); } } catch {} }
 
 /* ---------- start ---------- */
 const seen = new Map(), io = new IntersectionObserver(es => es.forEach(e => { seen.set(e.target.id, e.isIntersecting); if (e.target === hero && !e.isIntersecting) wakeView(); if (e.target === hero) world.active(e.isIntersecting && !document.hidden); }), { rootMargin: '60px' }); [hero, $('#ask'), $('#climb'), $('#vault'), $('#coin')].forEach(e => io.observe(e)); document.addEventListener('visibilitychange', () => world.active(!document.hidden && seen.get('hero') !== false));
 let lt = performance.now(), slow = 0, mapN = 0; function frame(n) { const dt = Math.min(.05, (n - lt) / 1000); lt = n; if (seen.get('ask')) drawDen(dt); if (seen.get('climb')) { const s = liveSt(); paint(msp, s.k, { t: n / 1000, ph: n / 300, go: auto ? 1 : 0, blink: n % 4000 < 120 }, { rim: s.rim }); Ascii(mini, { act: msp.c }, { cw: 3, ch: 4.5, bg: st().css.bg, t: n / 1000, clear: true }); if (n - slow > 130) { slow = n; if (!calm) portraits(n / 1000); if ((mapN = (mapN + 1) % 4) === 0) { drawMap(); if (auto) drawChart(); } } } if (seen.get('vault')) vaultStep(dt); if (seen.get('coin')) march(dt, n); trail(dt); tickBigs(n); requestAnimationFrame(frame); }
 const boot = d => {
-  $('#preview').hidden = LIVE; if (d.cap) S.cap = d.cap; world.live = stageAt(S.cap); world.stage = world.live; fit(); world.size();
+  $('#preview').hidden = LIVE && !TEST; if (TEST) { const s = document.createElement('span'); s.innerHTML = '<b>Test page.</b> '; s.append(`Real numbers from another coin (${DATA.slice(0, 4)}…${DATA.slice(-4)}), not WAKE.`); [...$('#preview').children].forEach(e => e.style.display = 'none'); s.style.flex = '1 1 auto'; $('#preview').prepend(s); } if (d.cap) S.cap = d.cap; world.live = stageAt(S.cap); world.stage = world.live; fit(); world.size();
   if (!LIVE) { let v = 1800; for (let i = 0; i < 52; i++) { const o = v; v = Math.max(900, v + (S.cap - v) / (56 - i) + (Math.random() - .5) * S.cap * .16); S.hist.push({ o, c: v, h: Math.max(o, v) * (1 + Math.random() * .05), l: Math.min(o, v) * (1 - Math.random() * .05), n: 9 }); } S.high = Math.max(...S.hist.map(k => k.h), S.cap); if (stageAt(S.high) !== world.live) S.high = S.cap; }
   setCap(S.cap, true); world.show(world.live); rail(); theme(); meter(); plates(); fit(); ticker(); setInterval(ticker, 20000);
   if (d.food) $('#food').value = d.food; if (d.msg) $('#msg').value = d.msg;

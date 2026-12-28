@@ -1,6 +1,6 @@
-const { CA, PUMP, pda, rpc, pairs, send } = require('./_lib.js');
+const { caOf, PUMP, pda, rpc, pairs, send } = require('./_lib.js');
 module.exports = async (req, res) => {
-  if (!CA) return send(res, 60, { count: 0, holders: [] });
+  const CA = caOf(req); if (!CA) return send(res, 60, { count: 0, holders: [] });
   try {
     /* pools and the bonding curve hold tokens too, but they are not people */
     const skip = new Set([pda(['bonding-curve', CA], PUMP)]); try { for (const p of await pairs(CA)) skip.add(p.pairAddress); } catch {}
