@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Wake the Bull</title>
-<meta name="description" content="Six market animals, one awake. The market cap decides which one. Wake the bull.">
+<meta name="description" content="Six animals, six market conditions. As the market cap climbs, the market gets better and the next animal wakes up. Wake the bull.">
 <link rel="icon" href="/icon.png">
 <meta name="theme-color" content="#120506">
 <meta property="og:title" content="Wake the Bull">
-<meta property="og:description" content="Six market animals, one awake. The market cap decides which one.">
+<meta property="og:description" content="Six animals, six market conditions. The higher the market cap, the better the market. Wake the bull.">
 <meta property="og:image" content="https://wake-the-bull.vercel.app/og.jpg">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
@@ -21,7 +21,7 @@
 <div id="preview">
   <span><b>Preview.</b> <em>Pretend numbers until launch.</em></span>
   <label for="sim">Market cap <output id="simv">$6,240</output></label>
-  <input id="sim" type="range" min="0" max="210000" step="100" value="6240">
+  <input id="sim" type="range" min="0" max="160000" step="100" value="6240">
   <button id="pump" type="button">Pump</button>
   <button id="dump" type="button">Dump</button>
   <button id="brk" type="button">Break wall</button>
@@ -42,6 +42,7 @@
   <canvas id="world" role="img" aria-label="A pixel mountain with the current market animal climbing it"></canvas>
   <div class="hud">
     <h1 id="h1">The bear is awake</h1>
+    <p id="cond">Bear market</p>
     <p id="mood"></p>
     <div class="cap"><span id="capl">Market cap</span><strong id="cap">$0</strong></div>
     <div class="goal"><pre id="bar" role="img"></pre><p id="goal"></p><p id="str"></p></div>
@@ -84,6 +85,7 @@
 
 <section id="climb">
   <div class="top"><h2>The climb so far</h2><p id="next"></p></div>
+  <p id="why">Every animal stands for a market condition. Each step up the mountain is a better market than the last, from the bear at the bottom to the bull at the top.</p>
   <div class="map"><canvas id="map" role="img" aria-label="The whole mountain, one stretch per animal"></canvas><canvas id="mini" aria-hidden="true"></canvas><div id="tip"></div></div>
   <ol id="six"></ol>
   <div class="hist">
@@ -97,7 +99,7 @@
   <div class="vt">
     <h2 id="vh">Will be injected when the bull arrives</h2>
     <p class="fee"><strong id="fees">0</strong><span id="feel">SOL in fees generated so far</span></p>
-    <p id="vp">Every trade pays a creator fee and it waits in here. The bull takes over at $100,000. At $200,000 all of it buys the token and burns it.</p>
+    <p id="vp">Every trade pays a creator fee and it waits in here. The bull takes over at $100,000. At $150,000 all of it buys back the token and burns it.</p>
     <pre id="lock" role="img"></pre>
     <button class="btn" id="lever" type="button">Pull the lever</button> <span id="leverp"></span>
   </div>

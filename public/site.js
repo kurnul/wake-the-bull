@@ -4,7 +4,9 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('b2b-' 
 const LIVE = !!CONFIG.ca, pick = a => a[Math.floor(Math.random() * a.length)], S = { cap: LIVE ? 0 : 6240, high: 0, fees: LIVE ? null : 0, sol: 0, hist: [], burned: false, ate: store.get('ate', 0), plates: store.get('plates', []) };
 let world, busy = false, settle = 0, auto = null;
 const st = () => STAGES[world.stage], liveSt = () => STAGES[world.live], V = () => VOICE[liveSt().k];
-const goalOf = c => c >= 150000 ? 200000 : STAGES[stageAt(c)].hi;
+/* what each animal stands for: the first sentence of its meaning */
+const cond = k => VOICE[k].mean.split('.')[0];
+const goalOf = c => STAGES[stageAt(c)].hi;
 const feeText = () => S.fees == null ? 'The fees' : S.fees.toFixed(2) + ' SOL';
 const fill = (s, f) => s.replace(/\{cap\}/g, money(S.cap)).replace(/\{goal\}/g, money(goalOf(S.cap))).replace(/\{left\}/g, money(Math.max(0, goalOf(S.cap) - S.cap))).replace(/\{fees\}/g, feeText()).replace(/\{f\}/g, f || '').replace(/^./, c => c.toUpperCase());
 
@@ -52,7 +54,7 @@ const hero = $('#hero');
 world = World($('#world'), {
   sound,
   bubble(x, y) { if (bub.style.visibility !== 'visible') return; const W = hero.clientWidth, small = W < 720, right = W - 14, top = small ? 196 : 10; if (small) x = 9e3; bub.style.transform = `translate(${Math.round(Math.max(8, Math.min(right - bw, x - bw / 2)))}px,${Math.round(Math.max(top, y - bhh - 6))}px)`; },
-  pet() { speak(fill(V().love)); }, smash() { $('#smashed').textContent = world.smashed; }, wall() { if (Math.random() < .5) speak(fill(world.stage === 5 ? 'The gate opens at $200,000. Not before.' : `Not yet. It breaks at ${money(st().hi)}.`)); },
+  pet() { speak(fill(V().love)); }, smash() { $('#smashed').textContent = world.smashed; }, wall() { if (Math.random() < .5) speak(fill(world.stage === 5 ? 'The gate opens at $150,000. Not before.' : `Not yet. It breaks at ${money(st().hi)}.`)); },
   grew() { store.set('plants', world.plants); }, meter,
   ate(n) {
     const v = V(), line = fill(v.fav.test(n) ? v.favs : v.bad.test(n) ? v.bads : pick(v.eat), n); S.ate++; S.plates.unshift({ n, line, k: st().k }); S.plates.length = Math.min(S.plates.length, 8); store.set('ate', S.ate); store.set('plates', S.plates); plates(); speak(line);
@@ -70,7 +72,7 @@ function theme() {
   const s = st(), r = document.documentElement.style; for (const k in s.css) r.setProperty('--' + k, s.css[k]);
   const v = V(), Lv = liveSt(), here = world.stage === world.live, past = world.stage < world.live, done = S.high >= BURN_AT;
   big($('#h1'), here ? `The ${s.one} is awake` : `The ${s.one} is asleep`); hero.classList.toggle('peek', !here); $$('h2').forEach(h => h.id === 'askh' || big(h, bigs.get(h)?.txt ?? h.textContent, h.id === 'vh' ? 'acc' : ''));
-  $('#mood').innerHTML = '<span></span>'; $('#mood').firstChild.textContent = here ? v.line : past ? `It already did its part of the climb. The ${Lv.one} is awake further up.` : `Let it sleep. It wakes up when the market cap breaks ${money(s.lo)}.`;
+  $('#cond').textContent = cond(s.k); $('#mood').innerHTML = '<span></span>'; $('#mood').firstChild.textContent = here ? v.line : past ? `It already did its part of the climb. The ${Lv.one} is awake further up.` : `Let it sleep. It wakes up when the market cap breaks ${money(s.lo)}.`;
   $('#hitword').textContent = Lv.hit + ' a red candle'; $('#food').placeholder = 'Feed it ' + v.ph; big($('#askh'), `Talk to the ${Lv.one}`); $('#askp').textContent = v.mean;
   $('#back').classList.toggle('here', here); $('#back').textContent = here ? 'Go to the market cap' : `Back to the ${Lv.one}`;
   $('#snacks').innerHTML = v.foods.map(f => `<button type="button" data-f="${f}" title="Throw ${f}" aria-label="Throw ${f}"aria-hidden="false">${f}</button>`).join(''); $$('#snacks button').forEach(b => { b.onclick = () => world.feed(b.dataset.f); });
@@ -137,20 +139,20 @@ function setCap(v, quiet) {
 }
 function check(delay) {
   clearTimeout(settle); const to = stageAt(S.cap); if (busy) return;
-  if (to === world.live) { if (S.high >= BURN_AT && !S.burned) { S.burned = true; wipe(5, '$200,000. The gate opens', () => { theme(); }); } return; }
+  if (to === world.live) { if (S.high >= BURN_AT && !S.burned) { S.burned = true; wipe(5, '$150,000. The gate opens', () => { theme(); }); } return; }
   settle = setTimeout(() => { const i = stageAt(S.cap); if (i === world.live || busy) return; const up = i > world.live, next = () => { busy = world.busy = false; (up ? takeover : wipe)(i, `Slipped. The ${STAGES[i].one} is awake again`, () => { world.live = i; S.ref = S.cap; S.hitT = Date.now(); world.setCap(S.cap); world.show(i); world.setHolders(S.holders, true); theme(); rail(); if (!up) cry(STAGES[i].k, 1, .7); setTimeout(() => speak(fill(pick(VOICE[STAGES[i].k].hi))), up ? CRY[STAGES[i].k] * 1000 + 900 : 1700); }); };
     if (up && world.stage === world.live && hero.getBoundingClientRect().bottom > 200) { busy = world.busy = true; bub.style.visibility = 'hidden'; world.charge(next); } else next(); }, delay || 0);
 }
 function numbers() {
-  const g = goalOf(S.cap), s = liveSt(), lo = S.cap >= 150000 ? 150000 : s.lo, f = Math.max(0, Math.min(1, (S.cap - lo) / (g - lo))), done = S.high >= BURN_AT, nx = STAGES[stageAt(S.cap) + 1];
+  const g = goalOf(S.cap), s = liveSt(), lo = s.lo, f = Math.max(0, Math.min(1, (S.cap - lo) / (g - lo))), done = S.high >= BURN_AT, nx = STAGES[stageAt(S.cap) + 1];
   big($('#cap'), LIVE && !S.cap ? 'Loading' : money(S.cap), 'acc'); $('#simv').textContent = money(S.cap); if (document.activeElement !== $('#sim') || auto) $('#sim').value = S.cap;
   $('#capl').textContent = LIVE ? 'Market cap' : 'Preview market cap';
   $('#bar').innerHTML = barCells(f); $('#bar').setAttribute('aria-label', Math.round(f * 100) + ' percent of the way to ' + money(g));
-  $('#goal').innerHTML = '<span></span>'; $('#goal').firstChild.textContent = done ? 'The burn gate is open.' : g === 200000 ? 'Break $200,000 and every fee burns.' : nx ? `Break ${money(g)} to wake the ${nx.one}.` : 'Break $150,000, then $200,000 burns the fees.';
+  $('#goal').innerHTML = '<span></span>'; $('#goal').firstChild.textContent = done ? 'The burn gate is open.' : nx ? `Break ${money(g)} to wake the ${nx.one}.` : 'Break $150,000 for the full buyback and burn.';
   $('#next').textContent = done ? 'All six made it. The vault opens.' : `${money(g - S.cap)} to the next wall. ${world.live} of 6 animals have made it through.`;
   big($('#fees'), S.fees == null ? 'Not posted yet' : S.fees.toFixed(2), 'acc'); $('#feel').textContent = S.fees == null ? '' : 'SOL in fees generated so far' + (LIVE ? S.sol ? `, about ${money(S.fees * S.sol)}` : '' : ' (preview)');
-  $('#lock').innerHTML = barCells(Math.min(1, S.high / BURN_AT)); $('#lock').setAttribute('aria-label', Math.round(S.high / 2000) + ' percent of the way to the burn');
-  $('#vp').textContent = done ? (CONFIG.burnTx ? 'The fees bought WAKE and burned it. The transaction is on Solscan.' : LIVE ? 'The gate is open. The burn transaction will be posted here.' : 'This is what $200,000 looks like. All the fees buy WAKE and burn it.') : 'Every trade pays a creator fee and it waits in here. The bull takes over at $100,000. At $200,000 all of it buys WAKE and burns it.';
+  $('#lock').innerHTML = barCells(Math.min(1, S.high / BURN_AT)); $('#lock').setAttribute('aria-label', Math.min(100, Math.round(S.high / BURN_AT * 100)) + ' percent of the way to the burn');
+  $('#vp').textContent = done ? (CONFIG.burnTx ? 'The fees bought back WAKE and burned it. The transaction is on Solscan.' : LIVE ? 'The gate is open. The burn transaction will be posted here.' : 'This is what $150,000 looks like. All the fees buy back WAKE and burn it.') : 'Every trade pays a creator fee and it waits in here. The bull takes over at $100,000. At $150,000 all of it buys back WAKE and burns it.';
   $('#stats').innerHTML = [['Market cap', money(S.cap)], ['Highest so far', money(S.high)], ['Animals through', `${world.live} of 6`], ['Left until the burn', money(Math.max(0, BURN_AT - S.high))]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
   $$('#rail button').forEach((b, i) => { const q = STAGES[i], F = i < 6 ? (S.cap - q.lo) / ((q.top || q.hi) - q.lo) : S.high / BURN_AT; b.style.setProperty('--f', Math.max(0, Math.min(1, F))); b.classList.toggle('live', i === world.live); b.classList.toggle('seen', i === world.stage && i !== world.live); });
   $$('#six li').forEach((b, i) => { b.classList.toggle('live', i === world.live); const a = b.querySelector('.aw'); if (a) a.textContent = i === world.live ? 'Awake and climbing' : i < world.live ? 'Back asleep' : `Asleep until ${short(STAGES[i].lo)}`; });
@@ -162,10 +164,10 @@ const rimOf = k => k === 'swan' && st().k !== 'swan' ? '#c9b8f0' : STAGES.find(s
 const psp = makeSprite(), pm = mk(BW, 147, () => {});
 function portrait(cv, k, cw, t = 1) { const up = k === liveSt().k, g = pm.getContext('2d'); paint(psp, k, up ? { t, ph: t * 5, go: k === 'swan' ? 0 : .8, blink: t % 4 < .12 } : { t: t + k.length, sleep: 1 }, { rim: up ? rimOf(k) : blend(rimOf(k), st().css.bg, .45), dim: up ? '' : st().css.bg }); g.clearRect(0, 0, BW, 147); g.drawImage(psp.c, 0, -24); const o = Ascii(cv, { act: pm }, { cw, ch: cw * 1.42, bg: st().css.bg, t, clear: true }); if (!up) for (let i = 0; i < 3; i++) { const q = (t * .45 + i / 3) % 1; text(o, 'Z', cv.width * (.66 + q * .16 + Math.sin(q * 6 + i) * .02), cv.height * (.5 - q * .44), st().css.mute, Math.max(1, Math.round((1 + q * 2.4) * cv.width / 370))); } }
 function rail() {
-  $('#rail').innerHTML = STAGES.map((s, i) => `<li><button type="button" aria-label="Look at the ${s.one}, ${short(s.lo)} to ${short(s.hi)}"><b>${s.name === 'Black swan' ? 'Swan' : s.name}<i class="zz">zz</i></b><span>${s.lo ? short(s.lo) : '$0'} to ${short(s.hi)}</span></button></li>`).join('') + '<li><button type="button" class="fire"><b>Burn</b><span>$200K</span></button></li>';
+  $('#rail').innerHTML = STAGES.map((s, i) => `<li><button type="button" aria-label="Look at the ${s.one}, ${short(s.lo)} to ${short(s.hi)}"><b>${s.name === 'Black swan' ? 'Swan' : s.name}<i class="zz">zz</i></b><span>${s.lo ? short(s.lo) : '$0'} to ${short(s.hi)}</span></button></li>`).join('') + '<li><button type="button" class="fire"><b>Burn</b><span>$150K</span></button></li>';
   $$('#rail button').forEach((b, i) => { b.onclick = () => i < 6 ? visit(i) : $('#vault').scrollIntoView(); }); numbers();
 }
-$('#six').innerHTML = STAGES.map(s => `<li><canvas></canvas><h3>${s.name}</h3><p class="r">${s.lo ? short(s.lo) : '$0'} to ${short(s.hi)}</p><p class="aw"></p><p>${VOICE[s.k].mean}</p></li>`).join('') + '<li class="end"><h3>Burn</h3><p class="r">$200K</p><p>All fees buy WAKE and burn it.</p></li>';
+$('#six').innerHTML = STAGES.map(s => `<li><canvas></canvas><h3>${s.name}</h3><p class="r">${s.lo ? short(s.lo) : '$0'} to ${short(s.hi)}</p><p class="aw"></p><p class="cond">${cond(s.k)}</p><p>${VOICE[s.k].mean.slice(cond(s.k).length + 2)}</p></li>`).join('') + '<li class="end"><h3>Burn</h3><p class="r">$150K</p><p class="cond">Full buyback</p><p>All fees buy back WAKE and burn it.</p></li>';
 const portraits = t => $$('#six canvas').forEach((c, i) => portrait(c, STAGES[i].k, 3, t));
 
 /* ---------- den: the animal up close ---------- */
@@ -194,11 +196,12 @@ function answer(q) {
   if (t(/should i|good (buy|invest)|financial|worth buying|how much.*(buy|put)|will it (go|pump|moon)|price predict/)) return pick(['I climb. I do not tell anyone to buy. That one is yours.', 'No animal on this mountain gives financial advice. We bite, we do not advise.']);
   if (t(/how.*(buy|get)|where.*buy|\bbuy\b/)) return 'On pump.fun. The button on this page goes there. Check that the address matches first.';
   if (t(/holder|herd|wallet|who.*hold|small animals|biggest bag/)) { const h = S.holders[0]; return h ? `${S.count} of them down here with me. The biggest is a ${kind(h.w)}, ${addr(h.w)}, with ${tokens(h.n)} WAKE.` : 'Nobody down here yet. Quiet.'; }
+  if (t(/\b(mean|represent|stand for|stands for|purpose|symbol)|market condition|what.*(project|coin|site).*about|why.*animals/)) return `Every animal here is a kind of market. I am this one: ${cond(liveSt().k).toLowerCase()}. The higher the climb, the better the market, all the way to the bull.`;
   if (t(/hurt|strength|strong|health|pain|how (are|do) you (feel|doing)|you ok/)) return `I am ${MOOD(world.str)}. Dumps hurt me and pumps feed me. ${pick(world.str < 45 ? v.down : v.up)}`;
-  if (t(/fee|burn|vault|inject/)) return `${feeText()} ${S.fees == null ? 'are' : 'is'} waiting in the vault. At $200,000 all of it buys WAKE and burns it. ${money(Math.max(0, BURN_AT - S.high))} to go.`;
+  if (t(/fee|burn|vault|inject/)) return `${feeText()} ${S.fees == null ? 'are' : 'is'} waiting in the vault. At $150,000 all of it buys back WAKE and burns it. ${money(Math.max(0, BURN_AT - S.high))} to go.`;
   if (t(/rug|scam|safe|trust|legit|honeypot/)) return fill(v.rug);
   if (t(/market ?cap|mcap|\bmc\b|price|chart|how (high|far)|where are (we|you)/)) return fill(v.price);
-  if (t(/what('s| is)? next|next (animal|stage|level)|takes? over|wall|resistance|milestone|goal/)) return nx ? `${money(nx.lo)} breaks and the ${nx.one} takes over. That is ${money(nx.lo - S.cap)} away.` : fill('No animal after me. Only the burn gate at $200,000.');
+  if (t(/what('s| is)? next|next (animal|stage|level)|takes? over|wall|resistance|milestone|goal/)) return nx ? `${money(nx.lo)} breaks and the ${nx.one} takes over. That is ${money(nx.lo - S.cap)} away.` : fill('No animal after me. Only the burn gate at $150,000.');
   if (t(/\b(wen|when)\b/)) return pick(['When the wall breaks. Not a minute before and nobody knows the minute.', fill('When {left} more gets climbed.')]);
   if (t(/who are you|what are you|your name|about you|explain/)) return fill(v.who); if (t(/how (does|do) (this|it|the)|rules|what do i do/)) return 'The market cap decides which animal climbs. Break a wall and the next one wakes up. Pumps make me stronger, dumps hurt me, and the small animals are holders. Walk me with the arrow keys, and throw me food.';
   if (t(/joke|funny|laugh/)) return v.joke; if (t(/scared|fear|afraid|down bad|sad|lost|panic|rekt/)) return v.scared; if (t(/love|cute|good (boy|girl|bear|wolf)|beautiful|handsome|pet you|best/)) return v.love;
@@ -213,7 +216,7 @@ $('#feed').onsubmit = e => { e.preventDefault(); const i = $('#food'), v = i.val
 
 /* ---------- the whole mountain ---------- */
 const mc = $('#map'), ML = [0, 1].map(() => mk(4, 4, () => {}).getContext('2d')), mini = $('#mini'), msp = makeSprite();  let hoverX = null;
-const colW = W => W / 6.55, capToX = (c, W) => { const i = stageAt(c), s = STAGES[i], w = colW(W); return i === 5 ? 5 * w + Math.min(1, c / 1e5 - 1) * w * 1.4 : (i + (c - s.lo) / (s.hi - s.lo)) * w; }, xToCap = (x, W) => { const w = colW(W), i = Math.min(5, Math.floor(x / w)); return i === 5 ? 1e5 + (x - 5 * w) / (w * 1.4) * 1e5 : STAGES[i].lo + (x / w - i) * (STAGES[i].hi - STAGES[i].lo); };
+const colW = W => W / 6.55, capToX = (c, W) => { const i = stageAt(c), s = STAGES[i], w = colW(W); return i === 5 ? 5 * w + Math.min(1, (c - 1e5) / 5e4) * w * 1.4 : (i + (c - s.lo) / (s.hi - s.lo)) * w; }, xToCap = (x, W) => { const w = colW(W), i = Math.min(5, Math.floor(x / w)); return i === 5 ? 1e5 + (x - 5 * w) / (w * 1.4) * 5e4 : STAGES[i].lo + (x / w - i) * (STAGES[i].hi - STAGES[i].lo); };
 const ridge = (x, W, H) => { const u = Math.min(1, x / W / .955); return H - 16 - u ** 1.25 * H * .6 - Math.sin(x * .09) * 3 - Math.sin(x * .031) * 6 - 6 + (x > W * .955 ? (x - W * .955) * 1.4 : 0); };
 function drawMap() {
   const b = mc.parentElement.getBoundingClientRect(), q = b.width < 720 ? 2 : 3, qy = q, W = Math.ceil(b.width / q / 2) * 2, H = Math.ceil(b.height / qy / 3) * 3; if (!W) return; for (const l of ML) { l.canvas.width = W; l.canvas.height = H; } mc.style.width = W * q + 'px'; mc.style.height = H * qy + 'px'; mc.W = W; const w = colW(W), at = capToX(S.cap, W), hs = S.high ? capToX(S.high, W) : 0, c = st().css;
@@ -343,12 +346,12 @@ $('#brand').textContent = CONFIG.ticker; $('#brand2').textContent = CONFIG.name;
 /* ---------- preview controls ---------- */
 const stopAuto = () => { clearInterval(auto); auto = null; $('#auto').textContent = 'Full climb'; };
 const seed = () => { let v = Math.min(1800, S.cap * .3); S.hist = []; for (let i = 0; i < 52; i++) { const o = v; v = Math.max(400, v + (S.cap - v) / (56 - i) + (Math.random() - .5) * S.cap * .1); S.hist.push({ o, c: v, h: Math.max(o, v) * (1 + Math.random() * .05), l: Math.min(o, v) * (1 - Math.random() * .05), n: 9 }); } };
-const bump = d => { if (busy) return; stopAuto(); if (world.stage !== world.live) wakeView(); setCap(Math.max(300, Math.min(210000, Math.round(S.cap * (1 + d)))), true); S.hitT = Date.now(); react(d); churn(d); check(2100); };
+const bump = d => { if (busy) return; stopAuto(); if (world.stage !== world.live) wakeView(); setCap(Math.max(300, Math.min(160000, Math.round(S.cap * (1 + d)))), true); S.hitT = Date.now(); react(d); churn(d); check(2100); };
 $('#pump').onclick = () => bump(.1 + Math.random() * .25); $('#dump').onclick = () => bump(-.1 - Math.random() * .25);
 /* preview button: push the price through the next wall */
 $('#brk').onclick = () => { if (busy) return; stopAuto(); if (S.cap >= BURN_AT) { S.burned = false; S.high = 0; S.cap = 6240; seed(); hero.scrollIntoView(); takeover(0, '', () => { world.live = 0; S.ref = 6240; setCap(6240, true); world.show(0); world.setHolders(S.holders, true); theme(); rail(); }); return; } const g = world.live === 5 ? BURN_AT : STAGES[world.live].hi; hero.scrollIntoView(); setCap(Math.round(g * 1.03)); };
 $('#sim').oninput = e => { stopAuto(); const v = +e.target.value; if (v < BURN_AT) { S.burned = false; S.high = v; } setCap(v, true); S.ref = v; check(260); };
-$('#auto').onclick = () => { if (auto) return stopAuto(); S.burned = false; S.high = 0; S.hist = []; setCap(400); S.ref = 400; $('#auto').textContent = 'Stop'; hero.scrollIntoView(); auto = setInterval(() => { if (busy) return; if (S.cap >= 204000) return stopAuto(); const s = liveSt(), step = ((s.top || s.hi) - s.lo) / 58; setCap(Math.max(0, S.cap + step * (Math.random() * 2.7 - .65))); }, 130); };
+$('#auto').onclick = () => { if (auto) return stopAuto(); S.burned = false; S.high = 0; S.hist = []; setCap(400); S.ref = 400; $('#auto').textContent = 'Stop'; hero.scrollIntoView(); auto = setInterval(() => { if (busy) return; if (S.cap >= 153000) return stopAuto(); const s = liveSt(), step = ((s.top || s.hi) - s.lo) / 58; setCap(Math.max(0, S.cap + step * (Math.random() * 2.7 - .65))); }, 130); };
 
 /* ---------- live data ---------- */
 function take(cap, sol, change) {
