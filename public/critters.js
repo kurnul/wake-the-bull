@@ -31,8 +31,10 @@ const INK = '#22304a', Critters = (() => {
   };
   const art = (k, awake) => `<g class="art ${k} ${awake ? 'awake' : 'asleep'}">${D[k]()}</g>`;
   const svg = (k, awake = true, box = '-10 -10 220 210') => `<svg viewBox="${box}" aria-hidden="true">${art(k, awake)}</svg>`;
-  /* the icon: the bull fast asleep on his hooves, zzz */
-  const icon = (r, k = 1) => { const Zz = (x, y, s, w) => `<path d="M${x} ${y} h${s} l${-s} ${s * 1.05} h${s}" fill="none" stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`; return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" rx="${r}" fill="#bfe5fb"/><g transform="translate(100 104) scale(${k}) translate(-100 -104)">${p('M74 186 C64 132 104 98 144 104 C186 110 206 150 194 176 C190 186 178 187 160 187 Z', '#a8604a')}${p('M197 158 C184 140 166 142 164 156', 'none')}${el(163, 160, 8, 10, '#5a332c')}${p('M16 162 C60 150 120 150 164 162 C173 164 179 169 179 176 C179 183 173 188 164 190 C120 198 60 198 16 190 C7 188 1 183 1 176 C1 169 7 164 16 162 Z', '#fff')}<g transform="translate(87 128) rotate(-5) scale(.94)">${bullHead(0, 0).replace(/<g class="eo">.*?<\/g>/, '')}</g>${Zz(95, 57, 12, 6.500)}${Zz(114, 35, 17, 7.500)}${Zz(144, 7, 25, 9.500)}</g></svg>`; };
+  /* the icon: the bull leans in from the corner, fast asleep, zzz */
+  const icon = r => { const Zz = (x, y, s, w) => `<path d="M${x} ${y} h${s} l${-s} ${s * 1.05} h${s}" fill="none" stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`, bold = (d, w) => p(d, 'none', S.replace('"5"', `"${w}"`));
+    const head = bullHead(0, 0).replace(/<g class="e[os]">.*?<\/g>/g, '').replace(smile(0, 41, 8), '');
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" rx="${r}" fill="#bfe5fb"/><g transform="translate(115 127) rotate(-31) scale(1.03)">${p('M-50 6 C-52 70 -62 110 -66 230 H76 C72 110 54 70 50 6 Z', '#a8604a')}${p('M4 64 C32 64 40 100 42 230 H-32 C-30 100 -24 64 4 64 Z', '#ffdccb', '')}${head}${bold('M-36 -11 q11 11 22 0', 6.5)}${bold('M14 -11 q11 11 22 0', 6.5)}${bold('M-13 38 Q0 50 13 38', 6)}</g>${Zz(97, 57.5, 9, 5)}${Zz(79, 38.5, 13, 6.5)}${Zz(57, 14.5, 16, 8)}</svg>`; };
   return { art, svg, icon };
 })();
 if (typeof module !== 'undefined') module.exports = Critters;
