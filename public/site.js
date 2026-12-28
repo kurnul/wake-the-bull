@@ -1,7 +1,7 @@
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('b2b-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('b2b-' + k, JSON.stringify(v)); } catch {} } };
-const TEST = !!CONFIG.testCa && !CONFIG.released && new URLSearchParams(location.search).has('test'), DATA = TEST ? CONFIG.testCa : CONFIG.ca, qs = TEST ? '?test=1' : '';
+const asked = new URLSearchParams(location.search).get('test'), TEST = !CONFIG.released && asked !== null && !!(CONFIG.testCa || asked), DATA = !TEST ? CONFIG.ca : /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(asked) ? asked : CONFIG.testCa, qs = TEST ? '?test=' + DATA : '';
 const LIVE = TEST || CONFIG.released && !!CONFIG.ca, pick = a => a[Math.floor(Math.random() * a.length)], S = { cap: LIVE ? 0 : 6240, high: 0, fees: LIVE ? null : 0, sol: 0, hist: [], burned: false, ate: store.get('ate', 0), plates: store.get('plates', []) };
 let world, busy = false, settle = 0, auto = null;
 const st = () => STAGES[world.stage], liveSt = () => STAGES[world.live], V = () => VOICE[liveSt().k];
@@ -363,18 +363,26 @@ $('#auto').onclick = () => { if (auto) return stopAuto(); S.burned = world.gate 
 function take(cap, sol, change) {
   if (sol) S.sol = sol; const first = !S.cap; if (first) { if (S.high >= BURN_AT || cap >= BURN_AT) S.burned = world.gate = true; S.ref = cap; S.refT = Date.now(); world.live = stageAt(cap); setCap(cap, true); world.show(world.live); rail(); theme(); world.str = Math.max(12, Math.min(95, 50 + (change?.h1 || 0) * .6 + (change?.h24 || 0) * .1)); strength(); } else setCap(cap);
 }
-/* the price, every 6 seconds, straight from DexScreener: each visitor uses their own allowance and none of Vercel's */
-async function quick() {
-  const r = await fetch('https://api.dexscreener.com/latest/dex/tokens/' + DATA, { signal: AbortSignal.timeout(4000) }), j = r.ok && await r.json(), p = CONFIG.pickPair(j?.pairs, DATA, S.pool); if (!p) return false;
-  const cap = p.marketCap || p.fdv, k = S.hist.at(-1); if (cap === S.cap) return true; if (k) { k.c = cap; k.h = Math.max(k.h, cap); k.l = Math.min(k.l, cap); } take(cap, p.quoteToken?.symbol === 'SOL' ? p.priceUsd / p.priceNative : 0, p.priceChange); ticker(); if (seen.get('climb')) { drawChart(); drawMap(); } return true;
+/* The price, every 2 seconds, read by the visitor's own browser from pump.fun's contract on Solana. */
+const RPC = 'https://solana-rpc.publicnode.com', unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+async function chain() {
+  const R = S.read; if (!R || !S.sol) return false; const r = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getMultipleAccounts', params: [R.acc, { encoding: 'base64', commitment: 'processed' }] }), signal: AbortSignal.timeout(4000) }), v = (await r.json()).result?.value; if (!v || v.some(a => !a)) return false;
+  const c = CONFIG.capOf(R.kind, v.map(a => unb64(a.data[0])), R.supply); if (R.kind === 'curve' && c.done) { S.read = null; fullAt = 0; return true; } /* just graduated: ask the server where it trades now */
+  if (!(c.sol > 0)) return false; tick(c.sol * S.sol); return true;
 }
-/* our own server fills in the rest: price history once a minute, and the on-chain price until DexScreener lists the coin */
-let fullAt = 0; async function poll() {
-  if (!document.hidden || !S.cap) try { let ok = false; if (S.cap) try { ok = await quick(); } catch {} if (Date.now() - fullAt > (ok ? 60000 : 5000)) { fullAt = Date.now(); await pull(ok); } } catch {}
-  setTimeout(poll, 6000);
+/* spare: DexScreener, for coins that are not on pump.fun or when the chain cannot be reached */
+let dexAt = 0; async function dex() {
+  if (Date.now() - dexAt < 5500) return true; dexAt = Date.now(); const r = await fetch('https://api.dexscreener.com/latest/dex/tokens/' + DATA, { signal: AbortSignal.timeout(4000) }), p = CONFIG.pickPair(r.ok && (await r.json()).pairs, DATA, S.pool); if (!p) return false;
+  tick(p.marketCap || p.fdv); return true;
+}
+function tick(cap) { cap = Math.round(cap); const k = S.hist.at(-1); if (cap === Math.round(S.cap)) return; if (k) { k.c = cap; k.h = Math.max(k.h, cap); k.l = Math.min(k.l, cap); } take(cap); ticker(); if (seen.get('climb')) { drawChart(); drawMap(); } }
+/* our own server fills in the rest once a minute: price history, SOL price and where the coin trades */
+let fullAt = 0, miss = 0; async function poll() {
+  if (!document.hidden || !S.cap) try { let ok = false; if (S.cap) { try { ok = await chain(); } catch {} miss = ok ? 0 : miss + 1; if (!ok && S.read && miss < 5) ok = true; /* a hiccup: keep the last price rather than jump to a slower source */ if (!ok) try { ok = await dex(); } catch {} } if (Date.now() - fullAt > (ok ? 60000 : 5000)) { fullAt = Date.now(); await pull(ok); } } catch {}
+  setTimeout(poll, 2000);
 }
 async function pull(extras) {
-  try { const r = await fetch(CONFIG.marketApi + qs), j = r.ok && await r.json(); if (j && j.cap > 0) { if (j.hist?.length) S.hist = j.hist; S.pool = j.pool; S.high = Math.max(S.high, j.high || 0); if (!extras) take(j.cap, j.sol, j.change); numbers(); drawChart(); drawMap(); return; } } catch {} if (extras) return;
+  try { const r = await fetch(CONFIG.marketApi + qs), j = r.ok && await r.json(); if (j && j.cap > 0) { if (j.hist?.length) S.hist = j.hist; S.pool = j.pool; S.read = j.read; if (j.sol) S.sol = j.sol; S.high = Math.max(S.high, j.high || 0); if (!extras) take(j.cap, j.sol, j.change); numbers(); drawChart(); drawMap(); return; } } catch {} if (extras) return;
   try {
     const r = await (await fetch('https://api.dexscreener.com/latest/dex/tokens/' + DATA)).json(), p = CONFIG.pickPair(r.pairs, DATA, S.pool); if (!p) return;
     const cap = p.marketCap || p.fdv, first = !S.cap; if (p.quoteToken?.symbol === 'SOL') S.sol = p.priceUsd / p.priceNative;
