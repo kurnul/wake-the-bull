@@ -1,7 +1,7 @@
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('b2b-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('b2b-' + k, JSON.stringify(v)); } catch {} } };
-const asked = new URLSearchParams(location.search).get('test'), TEST = !CONFIG.released && asked !== null && !!(CONFIG.testCa || asked), DATA = !TEST ? CONFIG.ca : /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(asked) ? asked : CONFIG.testCa, qs = TEST ? '?test=' + DATA : '';
+const asked = new URLSearchParams(location.search).get('test'), TEST = !CONFIG.released && asked !== null && !!CONFIG.testCa, DATA = !TEST ? CONFIG.ca : /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(asked) ? asked : CONFIG.testCa, qs = TEST ? '?test=' + DATA : '';
 const LIVE = TEST || CONFIG.released && !!CONFIG.ca, pick = a => a[Math.floor(Math.random() * a.length)], S = { cap: LIVE ? 0 : 6240, high: 0, fees: LIVE ? null : 0, sol: 0, hist: [], burned: false, ate: store.get('ate', 0), plates: store.get('plates', []) };
 let world, busy = false, settle = 0, auto = null;
 const st = () => STAGES[world.stage], liveSt = () => STAGES[world.live], V = () => VOICE[liveSt().k];
