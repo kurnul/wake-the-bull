@@ -2,7 +2,7 @@
 const CONFIG = {
   name: 'Wake the Bull',
   ticker: 'WAKE',
-  released: false,        // THE LAUNCH SWITCH. true turns off the demo and starts live data
+  released: true,         // THE LAUNCH SWITCH. true turns off the demo and starts live data
   ca: 'WakeBRKwjWTKPy3iefRzfe3o5udbdTic6ggPCcqDAff', // pump.fun contract address, shown on the page either way
   testCa: '',             // off. Put a coin's address here to bring back the test page, /?test or /?test=ANOTHER_ADDRESS
   x: '',                  // X profile link, e.g. https://x.com/yourcoin
