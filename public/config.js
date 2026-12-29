@@ -3,7 +3,7 @@ const CONFIG = {
   name: 'Wake the Bull',
   ticker: 'WAKE',
   released: false,        // THE LAUNCH SWITCH. true turns off the demo and starts live data
-  ca: '',                 // pump.fun contract address. Empty until the new coin exists; the first one, WakeBRKwjWTKPy3iefRzfe3o5udbdTic6ggPCcqDAff, was called off on 2026-12-28
+  ca: 'BLoLmH5TBRKaaeHp3rDXq5FrnQb1Jo45sLeDeS7dausj', // pump.fun contract address. The Buy buttons go to this coin's own page
   testCa: '',             // off. Put a coin's address here to bring back the test page, /?test or /?test=ANOTHER_ADDRESS
   x: '',                  // X profile link, e.g. https://x.com/yourcoin
   feeWallet: '',          // public address that collects the creator fees. Empty: read from the coin itself
