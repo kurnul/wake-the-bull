@@ -1,7 +1,7 @@
 /* Shared by the three endpoints. The coin address comes from config.js, so it is set in one place. */
 const { PublicKey } = require('@solana/web3.js');
 const CONFIG = require('../public/config.js');
-/* /?test reads the test coin; everyone else gets SNOOZE, and only once it is released */
+/* /?test reads the test coin; everyone else gets WAKE, and only once it is released */
 const caOf = req => !CONFIG.released && CONFIG.testCa && req.query?.test !== undefined ? (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(req.query.test) ? req.query.test : CONFIG.testCa) : process.env.WAKE_CA || (CONFIG.released ? CONFIG.ca : ''), FEES = process.env.FEE_WALLET || CONFIG.feeWallet;
 const RPC = process.env.SOLANA_RPC || (process.env.HELIUS_API_KEY ? 'https://mainnet.helius-rpc.com/?api-key=' + process.env.HELIUS_API_KEY : 'https://api.mainnet-beta.solana.com');
 const PUMP = new PublicKey('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P'), AMM = new PublicKey('pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA');

@@ -18,12 +18,12 @@ void main(){
  vec2 p=vec2(gl_FragCoord.x,uOut.y-gl_FragCoord.y)/uC,c=floor(p),f=fract(p);
  float near=1.-smoothstep(0.,9.,distance(p*vec2(.7,1.),uPtr*vec2(.7,1.)));
  vec4 a=S(uA,c);vec3 bg=uBg,col=bg;float al=1.;
- if(a.a>(uTxt>.5?.5:.42)){vec3 q=a.rgb/a.a;vec2 k=c-uSpr;float h=H(k+7.),w=H(k+31.);if(w>.97)h=H(k+floor(uT*1.5));float l=dot(q,vec3(.3,.6,.1));
+ if(a.a>(uTxt>.5?.5:.42)){vec3 q=a.rgb/a.a;vec2 k=c-uSpr;float h=H(k+7.),w=H(k+31.);if(w>.93)h=H(k+floor(uT*5.));float l=dot(q,vec3(.3,.6,.1));
   float g=G(clamp(6.+floor(h*4.+l*3.6),6.,13.),f);col=uTxt>.5?mix(mix(bg,q,.58),mix(q,uBg.r>.5?q:vec3(1.),.12),g):uBg.r>.5?mix(q*.9,q+.3,g*.9):mix(mix(bg,q,.46),q*1.2+.1,g);}
  else{vec4 m=S(uM,c);
-  if(m.a>.4){vec3 q=m.rgb/m.a;vec2 k=c+uCam;float h=H(k),d=clamp(length(q-bg)*1.45,0.,1.);if(near>.05&&H(k+floor(uT*4.))<near)d=min(1.,d+.35);
+  if(m.a>.4){vec3 q=m.rgb/m.a;vec2 k=c+uCam;float h=H(k),d=clamp(length(q-bg)*1.45,0.,1.);if(near>.05&&H(k+floor(uT*12.))<near)d=min(1.,d+.35);
    float g=G(clamp(floor(d*8.5+h*2.4-.5),0.,12.),f);col=mix(mix(bg,q,.08),mix(bg,q,.86),g);}
-  else{vec4 b=S(uB,c);if(b.a<.05){al=uClear;}else{vec3 q=b.rgb/b.a;vec2 k=c+floor(uCam*.18);float h=H(k),d=clamp(length(q-bg)*.95,0.,1.);if(near>.05&&H(k+floor(uT*4.))<near*.8)d=min(1.,d+.4);
+  else{vec4 b=S(uB,c);if(b.a<.05){al=uClear;}else{vec3 q=b.rgb/b.a;vec2 k=c+floor(uCam*.18);float h=H(k),d=clamp(length(q-bg)*.95,0.,1.);if(near>.05&&H(k+floor(uT*12.))<near*.8)d=min(1.,d+.4);
    float g=G(clamp(floor(d*7.+h*1.5-.35),0.,10.),f);col=mix(mix(bg,q,.04),mix(bg,q,.74),g);}}
  }
  gl_FragColor=vec4(col*al,al);}`));
